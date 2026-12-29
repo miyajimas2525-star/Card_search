@@ -1,1651 +1,471 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>アイカツ！アンコール2弾 カードリスト＆配列予測</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
-          },
-          colors: {
-            aikatsu: {
-              bg: '#fdf8fa',
-              surface: '#ffffff',
-              pink: '#ec4899',
-              pinkLight: '#fce7f3',
-              pinkSoft: '#fdf2f8',
-              blue: '#0ea5e9',
-              blueLight: '#e0f2fe',
-              border: '#f1e4eb',
-              text: '#332930',
-              muted: '#8c7a84'
-            }
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    * {
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-    input, textarea, select {
-      user-select: text;
-    }
-    body {
-      background-color: #fdf8fa;
-      color: #332930;
-      overscroll-behavior-y: contain;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes popRow {
-      0% { background-color: #fce7f3; transform: scale(0.99); }
-      100% { background-color: #ffffff; transform: scale(1); }
-    }
-    .row-logged {
-      animation: popRow 0.35s ease-out;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>配列予測ツール</title>
+<style>
+  :root {
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --primary: #4f46e5;
+    --primary-light: #eef2ff;
+    --accent: #ec4899;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --ok: #10b981;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.25rem;
+    margin: 0 0 12px;
+    text-align: center;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    position: relative;
+  }
+  .input-wrap {
+    flex: 1;
+    position: relative;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+  }
+  input[type="text"]:focus {
+    border-color: var(--primary);
+  }
+  button {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+  }
+  .btn-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+  .suggest-box {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1.5px solid var(--primary);
+    border-radius: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 50;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+  }
+  .suggest-box.open {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+  }
+  .suggest-item {
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border: 1px solid #c7d2fe;
+  }
+  .suggest-item:hover, .suggest-item.active {
+    background: var(--primary);
+    color: #fff;
+  }
+  .suggest-item.is-p {
+    background: #fdf2f8;
+    color: var(--accent);
+    border-color: #fbcfe8;
+  }
+  .suggest-item.is-p:hover, .suggest-item.is-p.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .hint {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .history {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    min-height: 32px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .chip.is-p {
+    background: #fdf2f8;
+    color: var(--accent);
+  }
+  .chip button {
+    padding: 0 4px;
+    background: transparent;
+    color: inherit;
+    font-size: 1rem;
+    line-height: 1;
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .match-count {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .result-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ok);
+    color: #fff;
+  }
+  .next-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .next-step {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    min-width: 72px;
+    text-align: center;
+  }
+  .next-step .step-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    display: block;
+  }
+  .next-step .step-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .next-step.is-p {
+    background: #fdf2f8;
+    border-color: #f9a8d4;
+  }
+  .next-step.is-p .step-val {
+    color: var(--accent);
+  }
+  .empty-msg {
+    text-align: center;
+    color: var(--muted);
+    padding: 20px 10px;
+    font-size: 0.9rem;
+  }
+</style>
 </head>
-<body class="min-h-screen flex flex-col max-w-md mx-auto bg-aikatsu-bg text-aikatsu-text pb-32">
+<body>
+<div class="container">
+  <h1>配列予測ツール</h1>
 
-  <!-- TOP HEADER -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-aikatsu-border px-3 pt-2.5 pb-2 shadow-sm">
-    <div class="flex items-center justify-between gap-2 mb-1.5">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-7 h-7 rounded-xl bg-gradient-to-br from-pink-400 to-rose-500 flex items-center justify-center text-white shadow-sm shrink-0">
-          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <h1 id="app-main-title" class="text-[13px] font-black tracking-tight text-slate-800 truncate">アイカツ！アンコール2弾 カードリスト</h1>
-          <div class="flex items-center gap-2 text-[11px] text-aikatsu-muted font-medium">
-            <span id="comp-text">所持: 0 / 99種</span>
-            <span class="text-pink-500 font-bold" id="comp-percent">コンプ率 0%</span>
-          </div>
-        </div>
+  <div class="panel">
+    <div class="input-row">
+      <div class="input-wrap">
+        <input id="cardInput" type="text" placeholder="番号を入力 (例: 1, 08, 42P, 67)" autocomplete="off" inputmode="text">
+        <div id="suggestBox" class="suggest-box"></div>
       </div>
+      <button id="addBtn" class="btn-primary">追加</button>
+    </div>
+    <div class="hint">番号を1文字入力すると候補が出ます。候補をタップ（またはクリック）するとそのまま履歴に追加されます。</div>
 
-      <!-- Series Quick Pill + Gear Settings -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-quick-series" class="px-2 py-1 rounded-lg bg-pink-50 border border-pink-200 text-pink-600 text-[11px] font-black active:scale-95 transition">
-          E2弾
-        </button>
-        <button id="btn-open-manager" aria-label="設定・履歴・ドライブ連携" class="relative w-8 h-8 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 flex items-center justify-center active:scale-95 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white"></span>
-        </button>
+    <div style="margin-top: 12px;">
+      <div id="historyList" class="history">
+        <span style="color: var(--muted); font-size: 0.85rem;">まだ入力がありません</span>
       </div>
     </div>
 
-    <!-- Completion Progress Bar -->
-    <div class="w-full h-1.5 bg-pink-100 rounded-full overflow-hidden mb-2">
-      <div id="comp-progress-bar" class="h-full bg-gradient-to-r from-pink-400 via-rose-400 to-sky-400 rounded-full transition-all duration-300" style="width: 0%"></div>
-    </div>
-
-    <!-- Search Input + Normal/Parallel Toggle -->
-    <div class="space-y-1.5">
-      <div class="flex items-center gap-1.5">
-        <div class="relative flex-1">
-          <input id="search-input" type="text" placeholder="番号(01〜85)やコーデ名で検索..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-7 pr-7 py-1.5 text-xs font-medium text-slate-700 placeholder-slate-400 focus:outline-none focus:border-pink-400 focus:bg-white transition" />
-          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-          </svg>
-          <button id="btn-clear-search" class="hidden absolute right-2 top-1.5 w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold flex items-center justify-center">✕</button>
-        </div>
-
-        <!-- Normal vs Parallel Variant Switcher -->
-        <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0">
-          <button id="btn-variant-normal" class="px-2 py-1 rounded-lg bg-white text-slate-800 shadow-2xs text-[11px] font-extrabold transition">通常</button>
-          <button id="btn-variant-parallel" class="px-2 py-1 rounded-lg text-slate-500 text-[11px] font-bold transition">パラレル</button>
-        </div>
-      </div>
-
-      <!-- Parallel Mode Banner -->
-      <div id="parallel-mode-banner" class="hidden px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-50 to-pink-50 border border-amber-200 text-[11px] font-extrabold text-amber-900 flex items-center justify-between">
-        <span>パラレル対象（14種）を表示中</span>
-        <button id="btn-exit-parallel" class="text-[10px] font-bold text-pink-600 underline">通常に戻す</button>
-      </div>
-
-      <!-- LIVE ARRAY FORECAST PANEL (E2 only) -->
-      <div id="array-forecast-panel" class="rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 text-white p-2.5 shadow-sm border border-slate-700/80">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" id="forecast-dot"></span>
-            <span class="text-[11px] font-black tracking-tight truncate" id="forecast-headline">配列予測: 待機中（連続タップで自動検索）</span>
-          </div>
-          <button id="btn-open-forecast-detail" class="text-[10px] font-bold text-sky-300 underline shrink-0 hidden">詳細・次へ</button>
-        </div>
-        <div class="grid grid-cols-3 gap-1.5 text-center">
-          <div class="bg-white/10 rounded-xl px-1.5 py-1.5 border border-white/10">
-            <div class="text-[9px] font-bold text-pink-300">PR まで</div>
-            <div id="dist-pr" class="text-xs font-black text-white mt-0.5">--</div>
-          </div>
-          <div class="bg-white/10 rounded-xl px-1.5 py-1.5 border border-white/10">
-            <div class="text-[9px] font-bold text-amber-300">ER まで</div>
-            <div id="dist-er" class="text-xs font-black text-white mt-0.5">--</div>
-          </div>
-          <div class="bg-white/10 rounded-xl px-1.5 py-1.5 border border-white/10">
-            <div class="text-[9px] font-bold text-yellow-200">パラレル まで</div>
-            <div id="dist-par" class="text-xs font-black text-white mt-0.5">--</div>
-          </div>
-        </div>
-        <div id="forecast-subline" class="text-[10px] text-slate-300 mt-1.5 truncate">
-          現在のグループで2〜3枚記録すると、12列×100行から現在位置を特定します
-        </div>
-      </div>
-
-      <!-- Compact 1-9, 0, Clear Quick Number Filter Bar -->
-      <div id="quick-numpad" class="grid grid-cols-11 gap-1">
-        <button data-num="1" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">1</button>
-        <button data-num="2" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">2</button>
-        <button data-num="3" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">3</button>
-        <button data-num="4" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">4</button>
-        <button data-num="5" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">5</button>
-        <button data-num="6" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">6</button>
-        <button data-num="7" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">7</button>
-        <button data-num="8" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">8</button>
-        <button data-num="9" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">9</button>
-        <button data-num="0" class="num-filter-btn py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 active:bg-pink-100 active:border-pink-300 transition">0</button>
-        <button id="btn-num-clear" class="py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-600 active:bg-rose-100 transition">消</button>
-      </div>
-
-      <!-- Rarity & Type Filter Row -->
-      <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5">
-        <button data-rarity="ALL" class="rarity-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-pink-500 text-white shadow-2xs shrink-0">すべて</button>
-        <button data-rarity="PR" class="rarity-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0">PR</button>
-        <button data-rarity="ER" class="rarity-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0">ER</button>
-        <button data-rarity="R" class="rarity-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0">R</button>
-        <button data-rarity="N" class="rarity-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0">N</button>
-        <span class="text-slate-300 text-xs px-0.5">|</span>
-        <button data-type="ALL" class="type-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500 text-white shrink-0">全タイプ</button>
-        <button data-type="キュート" class="type-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-pink-50 text-pink-700 shrink-0">キュート</button>
-        <button data-type="クール" class="type-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 shrink-0">クール</button>
-        <button data-type="セクシー" class="type-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-50 text-purple-700 shrink-0">セクシー</button>
-        <button data-type="ポップ" class="type-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 shrink-0">ポップ</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Subtle Floating Feedback Toast -->
-  <div id="stealth-toast" class="fixed top-48 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-slate-800/90 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 whitespace-nowrap">
-    所持数を更新しました (+1)
-  </div>
-
-  <!-- MAIN CARD CHECKLIST -->
-  <main id="card-list-container" class="flex-1 px-3 pt-2.5 space-y-1.5">
-    <!-- Populated dynamically -->
-  </main>
-
-  <!-- BOTTOM DISCREET STATUS BAR & SLIDE-UP FOLDER DRAWER -->
-  <div class="fixed bottom-0 inset-x-0 z-30 max-w-md mx-auto">
-    <!-- Expandable Folder / Session Drawer -->
-    <div id="filing-drawer" class="hidden bg-white border-t border-x border-pink-200 rounded-t-2xl shadow-2xl px-3.5 pt-3 pb-3 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-pink-400"></span>
-          フォルダ（台・店舗）切替＆ドライブ同期
-        </span>
-        <button id="btn-close-drawer" class="text-xs font-bold text-slate-400 px-2 py-0.5">閉じる ▾</button>
-      </div>
-
-      <div class="flex items-center gap-1.5">
-        <select id="select-folder" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-pink-400 truncate">
-        </select>
-        <button id="btn-add-folder" class="px-3 py-2 rounded-xl bg-pink-50 border border-pink-200 text-pink-600 font-extrabold text-xs shrink-0 active:scale-95">
-          + 新規台
-        </button>
-      </div>
-
-      <div class="bg-aikatsu-pinkSoft/70 border border-pink-100 rounded-xl p-2.5 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="text-[11px] font-extrabold text-slate-700" id="drawer-block-status">グループ 1（連続 0枚目）</div>
-          <div class="text-[10px] text-slate-500 truncate" id="drawer-last-card">直前: なし</div>
-        </div>
-        <button id="btn-drawer-sync" class="px-3.5 py-2 rounded-xl bg-sky-500 text-white text-[11px] font-extrabold shadow-2xs active:scale-95 shrink-0">
-          ドライブ送信
-        </button>
-      </div>
-    </div>
-
-    <!-- Always-Visible Discreet One-Hand Action Bar -->
-    <div class="bg-white/95 backdrop-blur-md border-t border-pink-200 px-3 py-2 flex items-center justify-between gap-1.5 shadow-[0_-4px_12px_rgba(236,72,153,0.06)]">
-      <button id="status-bar-trigger" class="flex-1 min-w-0 text-left px-2 py-1 rounded-xl hover:bg-pink-50/60 active:bg-pink-100/60 transition">
-        <div class="flex items-center gap-1.5">
-          <span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700 text-[10px] font-extrabold truncate max-w-[96px]" id="bar-folder-name">アイカツアンコール2</span>
-          <span class="text-[10px] text-slate-400 font-bold" id="bar-total-count">計0枚</span>
-        </div>
-        <div class="text-xs font-black text-sky-700 mt-0.5 truncate" id="bar-block-label">
-          グループ 1・0枚目 ▴
-        </div>
-      </button>
-
-      <button id="btn-new-block" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-black shadow-2xs active:scale-95 transition shrink-0">
-        並び直し(区切り)
-      </button>
-
-      <button id="btn-undo-log" class="px-2.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-extrabold active:scale-95 transition shrink-0">
-        1つ戻す
-      </button>
-    </div>
-  </div>
-
-  <!-- MODAL: ARRAY FORECAST DETAIL -->
-  <div id="modal-forecast" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-3">
-    <div class="w-full max-w-md max-h-[88vh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-800 text-white">
-        <h2 class="text-sm font-black">2弾 配列予測の詳細（直後のカード）</h2>
-        <button id="btn-close-forecast" class="w-7 h-7 rounded-full bg-white/15 text-white text-xs font-bold flex items-center justify-center">✕</button>
-      </div>
-      <div id="forecast-detail-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
-        <!-- Populated dynamically -->
+    <div class="toolbar">
+      <div id="matchCount" class="match-count">全配列: 12本</div>
+      <div style="display:flex; gap:6px;">
+        <button id="undoBtn" class="btn-secondary">1つ戻す</button>
+        <button id="clearBtn" class="btn-danger">クリア</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: ADD NEW FOLDER (MACHINE / SESSION) -->
-  <div id="modal-new-folder" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="w-full max-w-xs bg-white border border-pink-100 rounded-2xl p-4 shadow-xl">
-      <h2 class="text-sm font-black text-slate-800 mb-1">新しい台・フォルダを追加</h2>
-      <p class="text-xs text-slate-500 mb-3">筐体や店舗が変わったときに分けて記録できます。</p>
-      <input id="input-folder-name" type="text" placeholder="例: 店舗A 左台 / 2台目" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-800 mb-3 focus:outline-none focus:border-pink-400" />
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-cancel-folder" class="py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">キャンセル</button>
-        <button id="btn-create-folder" class="py-2 rounded-xl bg-pink-500 text-white text-xs font-black">作成する</button>
-      </div>
-    </div>
-  </div>
+  <div id="results"></div>
+</div>
 
-  <!-- MODAL: LOG VIEWER, DRIVE SYNC & CARD SETTINGS (Behind Gear Icon) -->
-  <div id="modal-manager" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-3">
-    <div class="w-full max-w-md max-h-[90vh] bg-white border border-pink-100 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-aikatsu-pinkSoft/50">
-        <h2 class="text-sm font-black text-slate-800">連続ログ・フォルダ・ドライブ同期</h2>
-        <button id="btn-close-manager" class="w-7 h-7 rounded-full bg-white text-slate-500 text-xs font-bold flex items-center justify-center shadow-2xs">✕</button>
-      </div>
+<script>
+const E2_ARRAYS = {"13":[["83"],["28"],["55"],["36"],["49"],["79"],["47"],["58"],["26"],["80"],["63"],["08"],["82"],["01","02","03"],["37"],["61"],["51"],["62"],["12"],["81"],["18"],["59"],["38"],["11"],["39"],["70"],["57"],["30"],["60","61","62","63","79"],["41"],["15"],["35"],["74"],["84"],["32"],["68"],["16"],["50"],["14"],["31"],["10"],["13"],["34"],["24"],["60"],["33"],["04","05","06","07"],["56"],["48"],["17"],["80"],["25"],["62"],["67"],["84"],["52"],["16"],["81"],["40"],["39"],["54"],["14"],["09"],["38"],["46"],["79"],["34"],["22"],["13"],["74","75","76","77","78"],["31"],["72"],["55"],["17"],["73"],["32"],["36"],["65"],["59"],["21"],["56"],["83"],["20"],["15"],["53"],["35"],["37"],["29"],["57"],["63"],["66"],["58"],["27"],["82"],["13","14","15","16","17"],["42P","43P","44P","45P"],["60"],["23"],["33"],["61"]],"14":[["62"],["75"],["32"],["72"],["35"],["27"],["57"],["85"],["56"],["80"],["54"],["59"],["79"],["69"],["63"],["07"],["60"],["58"],["76"],["38"],["15"],["67"],["55"],["81"],["23"],["39"],["84"],["06"],["31"],["45"],["37"],["83"],["10"],["55","56","57","58","59"],["68P"],["16"],["33"],["76","78"],["34"],["17"],["44","68"],["61"],["28"],["14"],["36"],["74"],["13"],["41"],["82"],["30","49","50","51"],["63"],["48"],["62"],["53"],["55"],["81"],["73"],["56"],["60"],["77"],["32"],["71"],["57"],["61"],["24"],["36"],["14"],["40"],["34"],["11"],["79"],["12"],["83"],["19","20","42"],["17","33"],["33"],["21"],["35"],["15"],["05"],["58"],["13"],["47"],["37"],["04"],["38"],["09"],["17","31","32","33","34","35"],["64"],["80"],["59"],["08"],["82"],["01"],["16"],["25"],["39"],["31"],["26"],["84"]],"15":[["79"],["21"],["36"],["84"],["45"],["33"],["14"],["52"],["83"],["65"],["80"],["56"],["08"],["34"],["38"],["19"],["62"],["27"],["32"],["09"],["80","81","82","83","84"],["43P"],["13"],["60"],["11"],["59"],["01"],["58"],["53"],["57"],["82"],["23"],["31"],["42"],["35"],["61"],["22"],["16"],["63"],["06"],["81"],["39"],["18"],["15"],["37"],["07"],["55"],["02"],["17"],["75","76","77","78"],["14"],["10"],["80"],["60"],["85"],["38"],["79"],["51"],["35"],["50"],["61"],["70","71","72"],["34"],["24"],["13"],["56"],["05"],["63"],["82"],["74"],["62"],["66"],["81"],["25","26","27","28","29"],["36"],["12"],["55"],["67"],["39"],["31"],["30"],["17"],["73"],["84"],["48"],["16"],["59"],["49"],["36","37","38","39","55"],["64"],["83"],["32"],["54"],["57"],["68"],["58"],["15"],["04"],["33"],["37"]],"16":[["57"],["63"],["07"],["62"],["13"],["02"],["61"],["04"],["16"],["37"],["73"],["39"],["74"],["33"],["42"],["59"],["82"],["08","09","10","11","12"],["84"],["38"],["85"],["31"],["52"],["56"],["83"],["05","49"],["15"],["67"],["81"],["49"],["58"],["17"],["71"],["36"],["75"],["79"],["35"],["64"],["14"],["80"],["30"],["60"],["55"],["25"],["34"],["21"],["32"],["66"],["81"],["56"],["24"],["63"],["36","37","38","39","55"],["64P","65P","85P"],["61"],["53"],["13"],["33"],["08"],["79"],["70"],["83"],["31"],["06"],["35"],["25","26","27","28","29"],["14"],["40","41"],["55"],["80"],["23"],["17"],["38"],["69"],["36"],["77"],["39"],["44"],["34"],["51"],["59"],["13","14","15","16","17"],["18"],["58"],["50"],["57"],["84"],["46"],["60"],["78"],["82"],["16"],["76"],["15"],["68"],["37"],["22"],["62"],["54"],["32"]],"17":[["81"],["11"],["84"],["19"],["34"],["57"],["04","05","06","07"],["80"],["72"],["13"],["28"],["35"],["61"],["76"],["58"],["41"],["79"],["31"],["12"],["15"],["03"],["83"],["39"],["10"],["37"],["33"],["66","67","68","69"],["63"],["17"],["08"],["62"],["16"],["04"],["55"],["38"],["27"],["82"],["40"],["60"],["24"],["80"],["59"],["25"],["32"],["43"],["14"],["56"],["77"],["36"],["57"],["21"],["60","61","62","63","79"],["65"],["33"],["73"],["17"],["02"],["55"],["16"],["23"],["82"],["59"],["29"],["60"],["01"],["62"],["35"],["78"],["31"],["32"],["26"],["58"],["84"],["70"],["79"],["09"],["81"],["20"],["36"],["30","49","50","51"],["38"],["22"],["31","32","33","34","35"],["44P"],["14"],["74","75"],["63"],["13"],["53"],["37"],["83"],["46"],["34"],["75"],["61"],["39"],["85"],["56"],["54"],["15"]],"18":[["60"],["78"],["79"],["70"],["15"],["84"],["50"],["36"],["65"],["32"],["80"],["74"],["39"],["38"],["46"],["58"],["51"],["33"],["61"],["05"],["80","81","82","83","84"],["66P","67P","68P","69P"],["57"],["10"],["37"],["34"],["43","45"],["62"],["16"],["75"],["14"],["83"],["48"],["55"],["76"],["13"],["52","53","54","73"],["59"],["64"],["63"],["11"],["82"],["81"],["49"],["56"],["71"],["31"],["12"],["17"],["35"],["26"],["16"],["41"],["33"],["32"],["07"],["55"],["58","62"],["52"],["60"],["15"],["19"],["82"],["29"],["14"],["57"],["21","22","23","24"],["13"],["17"],["08"],["61"],["79"],["47"],["59"],["30"],["58"],["77"],["63"],["31"],["45"],["56"],["06"],["36"],["84"],["72"],["81"],["09"],["35"],["39"],["04"],["80"],["56","57","58","59"],["18"],["83"],["28"],["37"],["03"],["34"],["27"],["38"]],"19":[["39"],["17"],["07"],["15","31"],["42"],["35"],["05"],["33"],["79"],["54"],["32"],["13","14","15","16","17"],["67P"],["57"],["59"],["10"],["83"],["20"],["56"],["62"],["06"],["38"],["41"],["81"],["16"],["29"],["14"],["82"],["03"],["63"],["51"],["36"],["61"],["27"],["55"],["18"],["13"],["80"],["26"],["34"],["37"],["52"],["15"],["84"],["70"],["58"],["77"],["60"],["25"],["38"],["01"],["33"],["81"],["09"],["55"],["32"],["74"],["36"],["69"],["13"],["49"],["61"],["37"],["50"],["80"],["85"],["17"],["84"],["53"],["82"],["15"],["76"],["59"],["42","43","44","45"],["16"],["78"],["31"],["47"],["58"],["75"],["39"],["80","81","82","83","84"],["64"],["14","63"],["28"],["56"],["62"],["66"],["63"],["73"],["79"],["11"],["60"],["72"],["57"],["08"],["83"],["35"],["30"],["34"]],"20":[["36"],["29"],["39"],["32"],["68"],["58"],["22"],["56"],["59"],["65"],["15"],["04"],["83"],["79"],["21"],["82"],["35"],["49"],["57"],["43"],["14"],["55"],["25"],["81"],["61"],["76"],["13"],["03"],["63"],["37"],["77"],["62"],["17"],["51"],["31"],["34"],["44"],["84"],["26"],["56","57","58","59"],["18"],["33"],["79"],["30"],["80"],["19"],["38"],["16"],["12"],["60"],["15"],["40"],["32"],["06"],["36"],["83"],["52","53","54","73"],["58"],["42"],["63"],["07"],["31"],["82"],["78"],["14"],["39"],["75"],["55"],["69"],["16"],["84"],["23"],["31","32","33","34"],["45P"],["60"],["24"],["38"],["56"],["02"],["61"],["52"],["62"],["11","12"],["33"],["66"],["35"],["28"],["57"],["81"],["85"],["80"],["05"],["34"],["59"],["50"],["37"],["71"],["13"],["27"],["17"]],"21":[["16"],["22"],["61"],["15"],["01"],["31"],["52","53","54","73"],["56"],["64"],["57"],["55"],["08"],["81"],["07"],["58"],["48"],["80"],["17"],["12"],["84"],["37"],["50"],["33"],["66"],["82"],["23"],["83"],["39"],["43"],["32"],["29"],["38"],["78"],["60","61","62","63","79"],["18P","40P","41P"],["35"],["34"],["11"],["36"],["59"],["51"],["13"],["69"],["79"],["62"],["30"],["14"],["65"],["63"],["09"],["60"],["44"],["33"],["82"],["10"],["16"],["81"],["46"],["36"],["25"],["83"],["39"],["40"],["17"],["75"],["58"],["21"],["13"],["42"],["14"],["60"],["04"],["15"],["06"],["36","37","38","39","55"],["85"],["61"],["79"],["24"],["34"],["63"],["05"],["84"],["76"],["59"],["62"],["19"],["37"],["55"],["49"],["31"],["35"],["25","26","27","28","29"],["57"],["02"],["38"],["56"],["77"],["32"],["80"]],"22":[["55"],["06"],["57"],["83"],["43"],["13"],["73"],["82"],["32"],["76"],["63"],["59"],["40"],["31"],["52"],["81"],["37"],["21","22","23","24"],["38"],["01"],["16"],["39"],["53"],["60"],["17"],["67"],["58"],["28"],["79"],["56"],["51"],["84"],["26"],["15"],["68"],["62"],["50"],["14"],["34"],["22"],["36"],["41"],["35"],["33"],["11"],["80"],["61"],["47"],["17"],["10"],["59"],["56"],["29"],["36","37","38","39","55"],["66P"],["82"],["30"],["31"],["15"],["48"],["58"],["74"],["60"],["64"],["37"],["09"],["39"],["38"],["20"],["84"],["33"],["54"],["81"],["35"],["04","05","06","07","08"],["16"],["78"],["36"],["45"],["57"],["63"],["25"],["80","81","82","83","84"],["65"],["61"],["79"],["27"],["34"],["14"],["44"],["62"],["49"],["80"],["55"],["75"],["83"],["71"],["32"],["77"],["13"]],"23":[["56"],["78"],["58"],["79"],["20"],["08"],["28"],["32"],["83"],["40"],["37"],["04"],["34"],["84"],["30","49","50","51"],["33"],["21"],["16"],["13"],["02"],["61"],["63"],["22","23"],["38"],["76"],["82"],["64"],["59"],["77"],["81"],["39"],["46"],["31"],["29"],["15"],["23"],["17"],["43"],["60"],["55"],["52"],["57"],["63"],["54"],["36"],["14"],["03"],["62"],["08","09","10","11"],["56"],["25"],["35"],["45"],["82"],["31"],["24"],["79"],["34"],["75"],["81"],["56","57","58","59"],["41"],["39"],["07"],["80"],["13"],["19"],["14"],["27"],["36"],["55"],["53"],["60"],["42"],["37"],["26"],["58"],["13","14","15","16","17"],["69P"],["59"],["05"],["57"],["47"],["32"],["83"],["74"],["38"],["62"],["12"],["17"],["44"],["61"],["16"],["73"],["84"],["35"],["18"],["15"],["06"],["33"]],"24":[["58"],["60"],["52"],["59"],["03"],["14"],["10"],["39"],["26"],["83"],["20"],["84"],["25"],["31"],["32"],["85"],["80"],["11"],["56"],["81"],["49"],["34"],["79"],["67"],["61"],["04"],["82"],["16"],["12"],["36"],["71"],["17"],["57"],["08"],["37"],["53"],["60","61","62","63","79"],["42P"],["15"],["35"],["09"],["38"],["68"],["33"],["13"],["51"],["55"],["54"],["63"],["41"],["62"],["22"],["84"],["46","47","48","66"],["61"],["81"],["29"],["31"],["14"],["65"],["32"],["30"],["60"],["58"],["07"],["34"],["39"],["78"],["13"],["70"],["37"],["33"],["05"],["63"],["16"],["73"],["38"],["72"],["80"],["36"],["24"],["62"],["83"],["45"],["59"],["50"],["56"],["31","32","33","34","35"],["18"],["15"],["57"],["21"],["79"],["28"],["55"],["69"],["82"],["17"],["23"],["35"]]};
 
-      <div class="grid grid-cols-3 gap-1 p-2 bg-slate-50 border-b border-slate-100">
-        <button id="mtab-logs" class="py-1.5 rounded-lg bg-pink-500 text-white text-xs font-extrabold">連続ログ一覧</button>
-        <button id="mtab-drive" class="py-1.5 rounded-lg bg-white text-slate-600 text-xs font-bold">ドライブ同期</button>
-        <button id="mtab-cards" class="py-1.5 rounded-lg bg-white text-slate-600 text-xs font-bold">台・カード設定</button>
-      </div>
+// 全データに存在する番号リストを作成（01〜85 + P）
+const ALL_CODES = Array.from(
+  new Set(Object.values(E2_ARRAYS).flat(2))
+).sort((a, b) => {
+  const na = parseInt(a, 10), nb = parseInt(b, 10);
+  if (na !== nb) return na - nb;
+  return a.localeCompare(b);
+});
 
-      <!-- SUB-VIEW A: CONSECUTIVE BLOCK LOGS -->
-      <div id="mview-logs" class="flex-1 overflow-y-auto p-3 space-y-2.5">
-        <div class="flex items-center justify-between bg-slate-50 p-2 rounded-xl border border-slate-200/70">
-          <div class="text-xs font-bold text-slate-600 truncate">
-            フォルダ: <span id="log-view-label" class="text-pink-600">アイカツアンコール2</span>
-          </div>
-          <button id="btn-modal-undo" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold active:scale-95 shrink-0">直前取消</button>
-        </div>
-        <div id="block-log-list" class="space-y-2.5 text-xs"></div>
-      </div>
+let history = [];
+let activeSuggestIdx = -1;
 
-      <!-- SUB-VIEW B: GOOGLE DRIVE ONE-TAP SYNC & EXPORT -->
-      <div id="mview-drive" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
-        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-black text-sky-900">Googleドライブ バックアップ</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">連携済</span>
-          </div>
-          <p class="text-[11px] text-sky-800 leading-relaxed">
-            ボタンを押すと、現在の記録データをGoogleドライブの専用フォルダへJSON形式で直接保存します。
-          </p>
-          <button id="btn-sync-drive-now" class="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
-            Googleドライブへ送信する
-          </button>
-          <div id="sync-status-msg" class="hidden text-[11px] font-bold p-2.5 rounded-lg bg-white/80 text-slate-700 whitespace-pre-wrap break-all select-text"></div>
-        </div>
+const cardInput = document.getElementById('cardInput');
+const suggestBox = document.getElementById('suggestBox');
+const historyList = document.getElementById('historyList');
+const matchCount = document.getElementById('matchCount');
+const resultsEl = document.getElementById('results');
 
-        <div class="space-y-2 pt-1">
-          <div class="text-xs font-black text-slate-700">手動書き出し（CSV / JSON）</div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-export-csv" class="py-2.5 px-2 rounded-xl bg-pink-50 border border-pink-200 text-pink-700 text-xs font-extrabold active:scale-95">
-              CSVをコピー
-            </button>
-            <button id="btn-export-json" class="py-2.5 px-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-extrabold active:scale-95">
-              JSON保存
-            </button>
-          </div>
-          <textarea id="export-output-box" readonly rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-[10px] font-mono text-slate-600 focus:outline-none"></textarea>
-        </div>
+function normalizeCode(raw) {
+  let s = raw.trim().toUpperCase().replace(/[０-９]/g, c =>
+    String.fromCharCode(c.charCodeAt(0) - 0xFEE0)
+  );
+  if (!s) return '';
+  const m = s.match(/^(\d{1,2})(P?)$/);
+  if (!m) return s;
+  return m[1].padStart(2, '0') + m[2];
+}
 
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-          <span class="text-[11px] text-slate-400">現在のフォルダの記録を初期化</span>
-          <button id="btn-reset-current-folder" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">記録を消去</button>
-        </div>
-      </div>
+function getSuggestions(query) {
+  const q = query.trim().toUpperCase().replace(/[０-９]/g, c =>
+    String.fromCharCode(c.charCodeAt(0) - 0xFEE0)
+  );
+  if (!q) return [];
+  return ALL_CODES.filter(code => {
+    const numOnly = String(parseInt(code, 10));
+    return code.startsWith(q) || numOnly.startsWith(q) || code.includes(q);
+  }).slice(0, 20);
+}
 
-      <!-- SUB-VIEW C: SERIES SWITCHER & CARD MASTER EDITOR -->
-      <div id="mview-cards" class="hidden flex-1 overflow-y-auto p-3 space-y-3">
-        <div class="p-3 rounded-xl bg-pink-50/70 border border-pink-200 space-y-2">
-          <div class="text-xs font-black text-pink-900">弾データ・リスト一括切替</div>
-          <p class="text-[11px] text-pink-800">アンコール2弾（標準・配列予測対応）とアンコール1弾を切り替えられます。</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-switch-encore2" class="py-2 rounded-xl bg-pink-500 text-white text-xs font-extrabold active:scale-95">アンコール2弾 (E2)</button>
-            <button id="btn-switch-encore1" class="py-2 rounded-xl bg-white border border-pink-300 text-xs font-extrabold text-pink-700 active:scale-95">アンコール1弾 (E1)</button>
-          </div>
-        </div>
+function renderSuggestions() {
+  const list = getSuggestions(cardInput.value);
+  activeSuggestIdx = -1;
+  if (list.length === 0) {
+    suggestBox.classList.remove('open');
+    suggestBox.innerHTML = '';
+    return;
+  }
+  suggestBox.innerHTML = '';
+  list.forEach((code, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'suggest-item' + (code.endsWith('P') ? ' is-p' : '');
+    btn.textContent = code;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      addCode(code);
+    });
+    suggestBox.appendChild(btn);
+  });
+  suggestBox.classList.add('open');
+}
 
-        <div class="space-y-1.5">
-          <div class="text-xs font-black text-slate-700">カード名称・タイプ・レアリティ編集（自動保存）</div>
-          <div id="card-editor-list" class="space-y-1.5"></div>
-        </div>
-      </div>
-    </div>
-  </div>
+function addCode(raw) {
+  const code = normalizeCode(raw);
+  if (!code) return;
+  history.push(code);
+  cardInput.value = '';
+  suggestBox.classList.remove('open');
+  suggestBox.innerHTML = '';
+  render();
+  cardInput.focus();
+}
 
-  <!-- CUSTOM CONFIRM DIALOG -->
-  <div id="modal-confirm" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
-    <div class="w-full max-w-xs bg-white rounded-2xl p-4 shadow-xl border border-rose-100">
-      <h3 id="confirm-title" class="text-sm font-black text-slate-800 mb-1">確認</h3>
-      <p id="confirm-message" class="text-xs text-slate-600 mb-3">実行してもよろしいですか？</p>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-confirm-no" class="py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">キャンセル</button>
-        <button id="btn-confirm-yes" class="py-2 rounded-xl bg-rose-500 text-xs font-black text-white">実行する</button>
-      </div>
-    </div>
-  </div>
+function render() {
+  // 履歴
+  if (history.length === 0) {
+    historyList.innerHTML = '<span style="color: var(--muted); font-size: 0.85rem;">まだ入力がありません</span>';
+  } else {
+    historyList.innerHTML = '';
+    history.forEach((code, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (code.endsWith('P') ? ' is-p' : '');
+      chip.innerHTML = `${code}<button type="button" aria-label="削除">&times;</button>`;
+      chip.querySelector('button').addEventListener('click', () => {
+        history.splice(i, 1);
+        render();
+      });
+      historyList.appendChild(chip);
+    });
+  }
 
-  <script>
-    (() => {
-      const STORAGE_KEY = 'aikatsu_encore_userlist_e2_v3';
-      const GAS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzjqqM4nLbuXrnQ-aJo9RNzlOG0Fr8bCLibWh-cemu17-QYKT_bGA-njmsqwuKSmgzJ/exec?key=aikatsu_2026_secret';
+  // 一致検索
+  if (history.length === 0) {
+    matchCount.textContent = `全配列: ${Object.keys(E2_ARRAYS).length}本`;
+    resultsEl.innerHTML = '<div class="panel empty-msg">番号を入力すると、一致する配列と次の候補が表示されます。</div>';
+    return;
+  }
 
-      // 2弾 12列(13〜24) × 100行 配列表データ（ランダム候補配列）
-      const E2_ARRAYS = {"13":[["83"],["28"],["55"],["36"],["49"],["79"],["47"],["58"],["26"],["80"],["63"],["08"],["82"],["123"],["37"],["61"],["51"],["62"],["12"],["81"],["18"],["59"],["38"],["11"],["39"],["70"],["57"],["30"],["01239"],["41"],["15"],["35"],["74"],["84"],["32"],["68"],["16"],["50"],["14"],["31"],["10"],["13"],["34"],["24"],["60"],["33"],["4567"],["56"],["48"],["17"],["80"],["25"],["62"],["67"],["84"],["52"],["16"],["81"],["40"],["39"],["54"],["14"],["09"],["38"],["46"],["79"],["34"],["22"],["13"],["45678"],["31"],["72"],["55"],["17"],["73"],["32"],["36"],["65"],["59"],["21"],["56"],["83"],["20"],["15"],["53"],["35"],["37"],["29"],["57"],["63"],["66"],["58"],["27"],["82"],["34567"],[],["60"],["23"],["33"],["61"]],"14":[["62"],["75"],["32"],["72"],["35"],["27"],["57"],["85"],["56"],["80"],["54"],["59"],["79"],["69"],["63"],["07"],["60"],["58"],["76"],["38"],["15"],["67"],["55"],["81"],["23"],["39"],["84"],["06"],["31"],["45"],["37"],["83"],["10"],["56789"],["68P"],["16"],["33"],["7768"],["34"],["17"],["4648"],["61"],["28"],["14"],["36"],["74"],["13"],["41"],["82"],["0901"],["63"],["48"],["62"],["53"],["55"],["81"],["73"],["56"],["60"],["77"],["32"],["71"],["57"],["61"],["24"],["36"],["14"],["40"],["34"],["11"],["79"],["12"],["83"],["902"],["1373"],["33"],["21"],["35"],["15"],["05"],["58"],["13"],["47"],["37"],["04"],["38"],["09"],["712345"],["64"],["80"],["59"],["08"],["82"],["01"],["16"],["25"],["39"],["31"],["26"],["84"]],"15":[["79"],["21"],["36"],["84"],["45"],["33"],["14"],["52"],["83"],["65"],["80"],["56"],["08"],["34"],["38"],["19"],["62"],["27"],["32"],["09"],["01234"],["43P"],["13"],["60"],["11"],["59"],["01"],["58"],["53"],["57"],["82"],["23"],["31"],["42"],["35"],["61"],["22"],["16"],["63"],["06"],["81"],["39"],["18"],["15"],["37"],["07"],["55"],["02"],["17"],["5678"],["14"],["10"],["80"],["60"],["85"],["38"],["79"],["51"],["35"],["50"],["61"],["012"],["34"],["24"],["13"],["56"],["05"],["63"],["82"],["74"],["62"],["66"],["81"],["56789"],["36"],["12"],["55"],["67"],["39"],["31"],["30"],["17"],["73"],["84"],["48"],["16"],["59"],["49"],["67895"],["64"],["83"],["32"],["54"],["57"],["68"],["58"],["15"],["04"],["33"],["37"]],"16":[["57"],["63"],["07"],["62"],["13"],["02"],["61"],["04"],["16"],["37"],["73"],["39"],["74"],["33"],["42"],["59"],["82"],["89111"],["84"],["38"],["85"],["31"],["52"],["56"],["83"],["54"],["15"],["67"],["81"],["49"],["58"],["17"],["71"],["36"],["75"],["79"],["35"],["64"],["14"],["80"],["30"],["60"],["55"],["25"],["34"],["21"],["32"],["66"],["81"],["56"],["24"],["63"],["67895"],[],["61"],["53"],["13"],["33"],["08"],["79"],["70"],["83"],["31"],["06"],["35"],["56789"],["14"],["4401"],["55"],["80"],["23"],["17"],["38"],["69"],["36"],["77"],["39"],["44"],["34"],["51"],["59"],["34567"],["18"],["58"],["50"],["57"],["84"],["46"],["60"],["78"],["82"],["16"],["76"],["15"],["68"],["37"],["22"],["62"],["54"],["32"]],"17":[["81"],["11"],["84"],["19"],["34"],["57"],["4567"],["80"],["72"],["13"],["28"],["35"],["61"],["76"],["58"],["41"],["79"],["31"],["12"],["15"],["03"],["83"],["39"],["10"],["37"],["33"],["6789"],["63"],["17"],["08"],["62"],["16"],["04"],["55"],["38"],["27"],["82"],["40"],["60"],["24"],["80"],["59"],["25"],["32"],["43"],["14"],["56"],["77"],["36"],["57"],["21"],["01239"],["65"],["33"],["73"],["17"],["02"],["55"],["16"],["23"],["82"],["59"],["29"],["60"],["01"],["62"],["35"],["78"],["31"],["32"],["26"],["58"],["84"],["70"],["79"],["09"],["81"],["20"],["36"],["0901"],["38"],["22"],["12345"],["44P"],["14"],["7745"],["63"],["13"],["53"],["37"],["83"],["46"],["34"],["75"],["61"],["39"],["85"],["56"],["54"],["15"]],"18":[["60"],["78"],["79"],["70"],["15"],["84"],["50"],["36"],["65"],["32"],["80"],["74"],["39"],["38"],["46"],["58"],["51"],["33"],["61"],["05"],["01234"],[],["57"],["10"],["37"],["34"],["4435"],["62"],["16"],["75"],["14"],["83"],["48"],["55"],["76"],["13"],["2343"],["59"],["64"],["63"],["11"],["82"],["81"],["49"],["56"],["71"],["31"],["12"],["17"],["35"],["26"],["16"],["41"],["33"],["32"],["07"],["55"],["5682"],["52"],["60"],["15"],["19"],["82"],["29"],["14"],["57"],["1234"],["13"],["17"],["08"],["61"],["79"],["47"],["59"],["30"],["58"],["77"],["63"],["31"],["45"],["56"],["06"],["36"],["84"],["72"],["81"],["09"],["35"],["39"],["04"],["80"],["6789"],["18"],["83"],["28"],["37"],["03"],["34"],["27"],["38"]],"19":[["39"],["17"],["07"],["1351"],["42"],["35"],["05"],["33"],["79"],["54"],["32"],["34567"],["67P"],["57"],["59"],["10"],["83"],["20"],["56"],["62"],["06"],["38"],["41"],["81"],["16"],["29"],["14"],["82"],["03"],["63"],["51"],["36"],["61"],["27"],["55"],["18"],["13"],["80"],["26"],["34"],["37"],["52"],["15"],["84"],["70"],["58"],["77"],["60"],["25"],["38"],["01"],["33"],["81"],["09"],["55"],["32"],["74"],["36"],["69"],["13"],["49"],["61"],["37"],["50"],["80"],["85"],["17"],["84"],["53"],["82"],["15"],["76"],["59"],["2345"],["16"],["78"],["31"],["47"],["58"],["75"],["39"],["01234"],["64"],["1643"],["28"],["56"],["62"],["66"],["63"],["73"],["79"],["11"],["60"],["72"],["57"],["08"],["83"],["35"],["30"],["34"]],"20":[["36"],["29"],["39"],["32"],["68"],["58"],["22"],["56"],["59"],["65"],["15"],["04"],["83"],["79"],["21"],["82"],["35"],["49"],["57"],["43"],["14"],["55"],["25"],["81"],["61"],["76"],["13"],["03"],["63"],["37"],["77"],["62"],["17"],["51"],["31"],["34"],["44"],["84"],["26"],["6789"],["18"],["33"],["79"],["30"],["80"],["19"],["38"],["16"],["12"],["60"],["15"],["40"],["32"],["06"],["36"],["83"],["2343"],["58"],["42"],["63"],["07"],["31"],["82"],["78"],["14"],["39"],["75"],["55"],["69"],["16"],["84"],["23"],["1234"],["45P"],["60"],["24"],["38"],["56"],["02"],["61"],["52"],["62"],["1112"],["33"],["66"],["35"],["28"],["57"],["81"],["85"],["80"],["05"],["34"],["59"],["50"],["37"],["71"],["13"],["27"],["17"]],"21":[["16"],["22"],["61"],["15"],["01"],["31"],["2343"],["56"],["64"],["57"],["55"],["08"],["81"],["07"],["58"],["48"],["80"],["17"],["12"],["84"],["37"],["50"],["33"],["66"],["82"],["23"],["83"],["39"],["43"],["32"],["29"],["38"],["78"],["01239"],[],["35"],["34"],["11"],["36"],["59"],["51"],["13"],["69"],["79"],["62"],["30"],["14"],["65"],["63"],["09"],["60"],["44"],["33"],["82"],["10"],["16"],["81"],["46"],["36"],["25"],["83"],["39"],["40"],["17"],["75"],["58"],["21"],["13"],["42"],["14"],["60"],["04"],["15"],["06"],["67895"],["85"],["61"],["79"],["24"],["34"],["63"],["05"],["84"],["76"],["59"],["62"],["19"],["37"],["55"],["49"],["31"],["35"],["56789"],["57"],["02"],["38"],["56"],["77"],["32"],["80"]],"22":[["55"],["06"],["57"],["83"],["43"],["13"],["73"],["82"],["32"],["76"],["63"],["59"],["40"],["31"],["52"],["81"],["37"],["1234"],["38"],["01"],["16"],["39"],["53"],["60"],["17"],["67"],["58"],["28"],["79"],["56"],["51"],["84"],["26"],["15"],["68"],["62"],["50"],["14"],["34"],["22"],["36"],["41"],["35"],["33"],["11"],["80"],["61"],["47"],["17"],["10"],["59"],["56"],["29"],["67895"],["66P"],["82"],["30"],["31"],["15"],["48"],["58"],["74"],["60"],["64"],["37"],["09"],["39"],["38"],["20"],["84"],["33"],["54"],["81"],["35"],["45678"],["16"],["78"],["36"],["45"],["57"],["63"],["25"],["01234"],["65"],["61"],["79"],["27"],["34"],["14"],["44"],["62"],["49"],["80"],["55"],["75"],["83"],["71"],["32"],["77"],["13"]],"23":[["56"],["78"],["58"],["79"],["20"],["08"],["28"],["32"],["83"],["40"],["37"],["04"],["34"],["84"],["0901"],["33"],["21"],["16"],["13"],["02"],["61"],["63"],["2223"],["38"],["76"],["82"],["64"],["59"],["77"],["81"],["39"],["46"],["31"],["29"],["15"],["23"],["17"],["43"],["60"],["55"],["52"],["57"],["63"],["54"],["36"],["14"],["03"],["62"],["8911"],["56"],["25"],["35"],["45"],["82"],["31"],["24"],["79"],["34"],["75"],["81"],["6789"],["41"],["39"],["07"],["80"],["13"],["19"],["14"],["27"],["36"],["55"],["53"],["60"],["42"],["37"],["26"],["58"],["34567"],["69P"],["59"],["05"],["57"],["47"],["32"],["83"],["74"],["38"],["62"],["12"],["17"],["44"],["61"],["16"],["73"],["84"],["35"],["18"],["15"],["06"],["33"]],"24":[["58"],["60"],["52"],["59"],["03"],["14"],["10"],["39"],["26"],["83"],["20"],["84"],["25"],["31"],["32"],["85"],["80"],["11"],["56"],["81"],["49"],["34"],["79"],["67"],["61"],["04"],["82"],["16"],["12"],["36"],["71"],["17"],["57"],["08"],["37"],["53"],["01239"],["42P"],["15"],["35"],["09"],["38"],["68"],["33"],["13"],["51"],["55"],["54"],["63"],["41"],["62"],["22"],["84"],["6786"],["61"],["81"],["29"],["31"],["14"],["65"],["32"],["30"],["60"],["58"],["07"],["34"],["39"],["78"],["13"],["70"],["37"],["33"],["05"],["63"],["16"],["73"],["38"],["72"],["80"],["36"],["24"],["62"],["83"],["45"],["59"],["50"],["56"],["12345"],["18"],["15"],["57"],["21"],["79"],["28"],["55"],["69"],["82"],["17"],["23"],["35"]]};
-
-      // 2弾パラレル対象14種（ローズボンボン4種、トロピカルバスケット4種、ER6種）
-      const E2_PARALLEL_NUMS = new Set([
-        '18',                   // ER エンジェルアリス
-        '40', '41',             // ER スノープリンセス、ソウルマリオネット
-        '42', '43', '44', '45', // ローズボンボン4種
-        '64', '65',             // ER ローズガラスプリンセス、羽衣プリンセス
-        '66', '67', '68', '69', // トロピカルバスケット4種
-        '85'                    // ER クララキャロル
-      ]);
-
-      const RARITY_BADGE = {
-        PR: 'bg-gradient-to-r from-pink-500 to-rose-500 text-white border-pink-400',
-        ER: 'bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-white border-amber-300',
-        R:  'bg-sky-100 text-sky-700 border-sky-200',
-        N:  'bg-slate-100 text-slate-600 border-slate-200'
-      };
-
-      const TYPE_BADGE = {
-        'キュート': 'bg-pink-50 text-pink-600 border-pink-200',
-        'クール': 'bg-sky-50 text-sky-600 border-sky-200',
-        'セクシー': 'bg-purple-50 text-purple-600 border-purple-200',
-        'ポップ': 'bg-amber-50 text-amber-700 border-amber-200'
-      };
-
-      function getEncore2CardMaster() {
-        const rawList = [
-          { num: '01', rarity: 'PR', type: 'キュート', name: 'たまごっちスカイトップス' },
-          { num: '02', rarity: 'PR', type: 'キュート', name: 'たまごっちスカイスカート' },
-          { num: '03', rarity: 'PR', type: 'キュート', name: 'たまごっちスカイサンダル' },
-          { num: '04', rarity: 'R', type: 'キュート', name: 'スイートレストランシャツ' },
-          { num: '05', rarity: 'R', type: 'キュート', name: 'スイートレストランスカート' },
-          { num: '06', rarity: 'R', type: 'キュート', name: 'スイートレストランシューズ' },
-          { num: '07', rarity: 'R', type: 'キュート', name: 'スイートレストランリボン' },
-          { num: '08', rarity: 'R', type: 'キュート', name: 'エンジェリースタートップス' },
-          { num: '09', rarity: 'R', type: 'キュート', name: 'エンジェリースタースカート' },
-          { num: '10', rarity: 'R', type: 'キュート', name: 'エンジェリースターパンプス' },
-          { num: '11', rarity: 'R', type: 'キュート', name: 'レジェンダリーチェックセットアップ' },
-          { num: '12', rarity: 'R', type: 'キュート', name: 'レジェンダリーチェックローファー' },
-          { num: '13', rarity: 'N', type: 'キュート', name: 'ラベンダーティアードワンピース' },
-          { num: '14', rarity: 'N', type: 'キュート', name: 'ラベンダーリボンウェッジソール' },
-          { num: '15', rarity: 'N', type: 'キュート', name: 'ピンクパレードベスト' },
-          { num: '16', rarity: 'N', type: 'キュート', name: 'ピンクパレードスカート' },
-          { num: '17', rarity: 'N', type: 'キュート', name: 'ピンクパレードショートブーツ' },
-          { num: '18', rarity: 'ER', type: 'キュート', name: 'エンジェルアリス' },
-          { num: '19', rarity: 'PR', type: 'クール', name: 'たまごっちウォーターワンピース' },
-          { num: '20', rarity: 'PR', type: 'クール', name: 'たまごっちウォーターパンプス' },
-          { num: '21', rarity: 'R', type: 'クール', name: 'パイロットガールジャケット' },
-          { num: '22', rarity: 'R', type: 'クール', name: 'パイロットガールスカート' },
-          { num: '23', rarity: 'R', type: 'クール', name: 'パイロットガールブーツ' },
-          { num: '24', rarity: 'R', type: 'クール', name: 'パイロットガールアクセサリー' },
-          { num: '25', rarity: 'R', type: 'クール', name: 'ゴシックスタートップス' },
-          { num: '26', rarity: 'R', type: 'クール', name: 'ゴシックスターフリルスカート' },
-          { num: '27', rarity: 'R', type: 'クール', name: 'ゴシックスターシューズ' },
-          { num: '28', rarity: 'R', type: 'クール', name: 'ダンススタートップス' },
-          { num: '29', rarity: 'R', type: 'クール', name: 'ダンススターショーパン' },
-          { num: '30', rarity: 'R', type: 'クール', name: 'ダンススターブーツ' },
-          { num: '31', rarity: 'N', type: 'クール', name: 'ホワイトサイバーノースリーブ' },
-          { num: '32', rarity: 'N', type: 'クール', name: 'サイバーホットミニ' },
-          { num: '33', rarity: 'N', type: 'クール', name: 'クロスベルトシューズ' },
-          { num: '34', rarity: 'N', type: 'クール', name: 'テクノ風ジャージ' },
-          { num: '35', rarity: 'N', type: 'クール', name: 'サイバープリーツスカート' },
-          { num: '36', rarity: 'N', type: 'クール', name: 'サイバーラバーブーツ' },
-          { num: '37', rarity: 'N', type: 'クール', name: 'ブルーパレードトップス' },
-          { num: '38', rarity: 'N', type: 'クール', name: 'ブルーパレードスカート' },
-          { num: '39', rarity: 'N', type: 'クール', name: 'ブルーパレードブーツ' },
-          { num: '40', rarity: 'ER', type: 'クール', name: 'スノープリンセスコーデ' },
-          { num: '41', rarity: 'ER', type: 'クール', name: 'ソウルマリオネットコーデ' },
-          { num: '42', rarity: 'PR', type: 'セクシー', name: 'ローズボンボントップス' },
-          { num: '43', rarity: 'PR', type: 'セクシー', name: 'ローズボンボンスカート' },
-          { num: '44', rarity: 'PR', type: 'セクシー', name: 'ローズボンボンブーツ' },
-          { num: '45', rarity: 'PR', type: 'セクシー', name: 'ローズボンボンヘアコサージュ' },
-          { num: '46', rarity: 'PR', type: 'セクシー', name: 'たまごっちプラネッツワンショルダー' },
-          { num: '47', rarity: 'PR', type: 'セクシー', name: 'たまごっちプラネッツスカート' },
-          { num: '48', rarity: 'PR', type: 'セクシー', name: 'たまごっちプラネッツサンダル' },
-          { num: '49', rarity: 'R', type: 'セクシー', name: 'グリッターバイオレットコルセット' },
-          { num: '50', rarity: 'R', type: 'セクシー', name: 'グリッターバイオレットスカート' },
-          { num: '51', rarity: 'R', type: 'セクシー', name: 'グリッターバイオレットサンダル' },
-          { num: '52', rarity: 'R', type: 'セクシー', name: 'サングリアスタートップス' },
-          { num: '53', rarity: 'R', type: 'セクシー', name: 'サングリアスタースカート' },
-          { num: '54', rarity: 'R', type: 'セクシー', name: 'サングリアスターブーツ' },
-          { num: '55', rarity: 'N', type: 'セクシー', name: 'ルージュベアトップ' },
-          { num: '56', rarity: 'N', type: 'セクシー', name: 'ボルドーひらミニスカート' },
-          { num: '57', rarity: 'N', type: 'セクシー', name: 'スタッズつきブーティ' },
-          { num: '58', rarity: 'N', type: 'セクシー', name: 'ジングルへのラブリーサンタスカート' },
-          { num: '59', rarity: 'N', type: 'セクシー', name: 'ジングルへのラブリーサンタブーツ' },
-          { num: '60', rarity: 'N', type: 'セクシー', name: 'ジングルへのラブリーサンタ帽' },
-          { num: '61', rarity: 'N', type: 'セクシー', name: 'パッションパレードトップス' },
-          { num: '62', rarity: 'N', type: 'セクシー', name: 'パッションパレードスカート' },
-          { num: '63', rarity: 'N', type: 'セクシー', name: 'パッションパレードニーハイブーツ' },
-          { num: '64', rarity: 'ER', type: 'セクシー', name: 'ローズガラスプリンセスコーデ' },
-          { num: '65', rarity: 'ER', type: 'セクシー', name: '羽衣プリンセスコーデ' },
-          { num: '66', rarity: 'PR', type: 'ポップ', name: 'トロピカルバスケットワンショルダー' },
-          { num: '67', rarity: 'PR', type: 'ポップ', name: 'トロピカルバスケットスカート' },
-          { num: '68', rarity: 'PR', type: 'ポップ', name: 'トロピカルバスケットシューズ' },
-          { num: '69', rarity: 'PR', type: 'ポップ', name: 'トロピカルバスケットカチューシャ' },
-          { num: '70', rarity: 'PR', type: 'ポップ', name: 'たまごっちランドワンピース' },
-          { num: '71', rarity: 'PR', type: 'ポップ', name: 'たまごっちランドブーツ' },
-          { num: '72', rarity: 'PR', type: 'ポップ', name: 'たまごっちパラダイスカチューシャ' },
-          { num: '73', rarity: 'R', type: 'ポップ', name: 'ハッピーファンキーベスト' },
-          { num: '74', rarity: 'R', type: 'ポップ', name: 'ハッピーファンキースカート' },
-          { num: '75', rarity: 'R', type: 'ポップ', name: 'ハッピーファンキーブーツ' },
-          { num: '76', rarity: 'R', type: 'ポップ', name: 'ヴィヴィットスタートップス' },
-          { num: '77', rarity: 'R', type: 'ポップ', name: 'ヴィヴィットスタースカート' },
-          { num: '78', rarity: 'R', type: 'ポップ', name: 'ヴィヴィットスターサンダル' },
-          { num: '79', rarity: 'N', type: 'ポップ', name: 'イエローステージボレロ' },
-          { num: '80', rarity: 'N', type: 'ポップ', name: 'イエローステージスカート' },
-          { num: '81', rarity: 'N', type: 'ポップ', name: 'イエローステージパンプス' },
-          { num: '82', rarity: 'N', type: 'ポップ', name: 'イエローパレードショートベスト' },
-          { num: '83', rarity: 'N', type: 'ポップ', name: 'イエローパレードスカート' },
-          { num: '84', rarity: 'N', type: 'ポップ', name: 'イエローパレードスニーカー' },
-          { num: '85', rarity: 'ER', type: 'ポップ', name: 'クララキャロルコーデ' }
-        ];
-
-        return rawList.map(item => ({
-          ...item,
-          id: `E2-${item.num}`,
-          hasParallel: E2_PARALLEL_NUMS.has(item.num)
-        }));
-      }
-
-      function getEncore1CardMaster() {
-        const rawList = [
-          { num: '01', rarity: 'PR', type: 'キュート', name: 'オーロラキスキャミソール' },
-          { num: '02', rarity: 'PR', type: 'キュート', name: 'オーロラキスドレープスカート' },
-          { num: '03', rarity: 'PR', type: 'キュート', name: 'オーロラキスバレエシューズ' },
-          { num: '04', rarity: 'PR', type: 'キュート', name: 'オーロラキスリボン' },
-          { num: '05', rarity: 'R', type: 'キュート', name: 'アイスブルーフリルキャミソール' },
-          { num: '06', rarity: 'R', type: 'キュート', name: 'アイスブルーフリルパニエ' },
-          { num: '07', rarity: 'R', type: 'キュート', name: 'アイスブルーシューズ' },
-          { num: '08', rarity: 'R', type: 'キュート', name: 'ジュエルつきパープルリボン' },
-          { num: '09', rarity: 'R', type: 'キュート', name: '小花柄イエローワンピ' },
-          { num: '10', rarity: 'R', type: 'キュート', name: 'ドリーミースタートップス' },
-          { num: '11', rarity: 'R', type: 'キュート', name: 'ドリーミースタースカート' },
-          { num: '12', rarity: 'R', type: 'キュート', name: 'ドリーミースターパンプス' },
-          { num: '13', rarity: 'R', type: 'キュート', name: 'チャーミーリボントップス' },
-          { num: '14', rarity: 'R', type: 'キュート', name: 'チャーミーリボンスカート' },
-          { num: '15', rarity: 'R', type: 'キュート', name: 'チャーミーリボンサンダル' },
-          { num: '16', rarity: 'R', type: 'キュート', name: 'チャーミーリボンアクセ' },
-          { num: '17', rarity: 'R', type: 'キュート', name: 'クリアネスイエロートップス' },
-          { num: '18', rarity: 'R', type: 'キュート', name: 'クリアネスイエロースカート' },
-          { num: '19', rarity: 'R', type: 'キュート', name: 'クリアネスイエローシューズ（※名称推定）' },
-          { num: '20', rarity: 'R', type: 'キュート', name: 'クリアネスイエローアクセ' },
-          { num: '21', rarity: 'N', type: 'キュート', name: 'ピンクステージベスト' },
-          { num: '22', rarity: 'N', type: 'キュート', name: 'ピンクステージスカート' },
-          { num: '23', rarity: 'N', type: 'キュート', name: 'ピンクステージシューズ' },
-          { num: '24', rarity: 'N', type: 'キュート', name: 'パフスリーブレモンカラーボレロ' },
-          { num: '25', rarity: 'N', type: 'キュート', name: 'ラベンダーフリルスカート' },
-          { num: '26', rarity: 'N', type: 'キュート', name: 'イエロー編み上げブーツ' },
-          { num: '27', rarity: 'N', type: 'キュート', name: 'ピンクブロッサムトップス（※名称推定）' },
-          { num: '28', rarity: 'N', type: 'キュート', name: 'ピンクブロッサムスカート' },
-          { num: '29', rarity: 'N', type: 'キュート', name: 'ピンクブロッサムブーツ' },
-          { num: '30', rarity: 'ER', type: 'キュート', name: 'オデットスワン' },
-          { num: '31', rarity: 'ER', type: 'キュート', name: 'リルリボンストーリー' },
-          { num: '32', rarity: 'ER', type: 'キュート', name: 'オーロラペガサス' },
-          { num: '33', rarity: 'PR', type: 'クール', name: '天の川コズミックコーデ PR (E1-33)' },
-          { num: '34', rarity: 'PR', type: 'クール', name: '天の川コズミックコーデ PR (E1-34)' },
-          { num: '35', rarity: 'PR', type: 'クール', name: '天の川コズミックコーデ PR (E1-35)' },
-          { num: '36', rarity: 'PR', type: 'クール', name: '天の川コズミックコーデ PR (E1-36)' },
-          { num: '37', rarity: 'R', type: 'クール', name: 'クール系R (E1-37)' },
-          { num: '38', rarity: 'R', type: 'クール', name: 'クール系R (E1-38)' },
-          { num: '39', rarity: 'R', type: 'クール', name: 'クール系R (E1-39)' },
-          { num: '40', rarity: 'R', type: 'クール', name: 'ブラックフューチャーブーツ' },
-          { num: '41', rarity: 'N', type: 'クール', name: 'ブルーステージブラウス' },
-          { num: '42', rarity: 'N', type: 'クール', name: 'ブルーステージスカート' },
-          { num: '43', rarity: 'N', type: 'クール', name: 'クール系N (E1-43)' },
-          { num: '44', rarity: 'N', type: 'クール', name: 'クール系N (E1-44)' },
-          { num: '45', rarity: 'N', type: 'クール', name: 'クール系N (E1-45)' },
-          { num: '46', rarity: 'N', type: 'クール', name: 'クール系N (E1-46)' },
-          { num: '47', rarity: 'N', type: 'クール', name: 'ネイビーブロッサムトップス' },
-          { num: '48', rarity: 'N', type: 'クール', name: 'クール系N (E1-48)' },
-          { num: '49', rarity: 'N', type: 'クール', name: 'クール系N (E1-49)' },
-          { num: '50', rarity: 'ER', type: 'クール', name: 'ドリームエミネンス' },
-          { num: '51', rarity: 'PR', type: 'セクシー', name: 'セクシー系PR (E1-51)' },
-          { num: '52', rarity: 'PR', type: 'セクシー', name: 'セクシー系PR (E1-52)' },
-          { num: '53', rarity: 'R', type: 'セクシー', name: 'セクシー／ポップ系R (E1-53)' },
-          { num: '54', rarity: 'R', type: 'セクシー', name: 'セクシー／ポップ系R (E1-54)' },
-          { num: '55', rarity: 'R', type: 'セクシー', name: 'セクシー／ポップ系R (E1-55)' },
-          { num: '56', rarity: 'R', type: 'ポップ', name: 'セクシー／ポップ系R (E1-56)' },
-          { num: '57', rarity: 'R', type: 'ポップ', name: 'セクシー／ポップ系R (E1-57)' },
-          { num: '58', rarity: 'R', type: 'ポップ', name: 'セクシー／ポップ系R (E1-58)' },
-          { num: '59', rarity: 'R', type: 'ポップ', name: 'セクシー／ポップ系R (E1-59)' },
-          { num: '60', rarity: 'N', type: 'セクシー', name: 'セクシー／ポップ系N (E1-60)' },
-          { num: '61', rarity: 'N', type: 'セクシー', name: 'セクシー／ポップ系N (E1-61)' },
-          { num: '62', rarity: 'N', type: 'セクシー', name: 'セクシー／ポップ系N (E1-62)' },
-          { num: '63', rarity: 'N', type: 'セクシー', name: 'セクシー／ポップ系N (E1-63)' },
-          { num: '64', rarity: 'N', type: 'セクシー', name: 'セクシー／ポップ系N (E1-64)' },
-          { num: '65', rarity: 'N', type: 'ポップ', name: 'セクシー／ポップ系N (E1-65)' },
-          { num: '66', rarity: 'N', type: 'ポップ', name: 'セクシー／ポップ系N (E1-66)' },
-          { num: '67', rarity: 'N', type: 'ポップ', name: 'セクシー／ポップ系N (E1-67)' },
-          { num: '68', rarity: 'N', type: 'ポップ', name: 'セクシー／ポップ系N (E1-68)' },
-          { num: '69', rarity: 'N', type: 'ポップ', name: 'セクシー／ポップ系N (E1-69)' },
-          { num: '70', rarity: 'N', type: 'ポップ', name: 'パープルブロッサムブーツ' },
-          { num: '71', rarity: 'PR', type: 'ポップ', name: 'サンシャインスターウェイトップス（※名称推定）' },
-          { num: '72', rarity: 'PR', type: 'ポップ', name: 'サンシャインスターウェイスカート' },
-          { num: '73', rarity: 'PR', type: 'ポップ', name: 'サンシャインスターウェイシューズ（※名称推定）' },
-          { num: '74', rarity: 'PR', type: 'ポップ', name: 'サンシャインスターウェイカチューシャ（※名称推定）' },
-          { num: '75', rarity: 'PR', type: 'ポップ', name: 'サンライズスターウェイトップス' },
-          { num: '76', rarity: 'PR', type: 'ポップ', name: 'サンライズスターウェイスカート' },
-          { num: '77', rarity: 'PR', type: 'ポップ', name: 'サンライズスターウェイシューズ（※名称推定）' },
-          { num: '78', rarity: 'PR', type: 'ポップ', name: 'サンライズスターウェイカチューシャ（※名称推定）' },
-          { num: '79', rarity: 'PR', type: 'ポップ', name: 'サンセットスターウェイトップス' },
-          { num: '80', rarity: 'PR', type: 'ポップ', name: 'サンセットスターウェイスカート（※名称推定）' },
-          { num: '81', rarity: 'PR', type: 'ポップ', name: 'サンセットスターウェイシューズ／カチューシャ PR（※名称推定）' },
-          { num: '82', rarity: 'PR', type: 'セクシー', name: 'レジェンダリールージュ PR（※名称推定）' },
-          { num: '83', rarity: 'N', type: 'ポップ', name: 'イエローブロッサムトップス' },
-          { num: '84', rarity: 'N', type: 'ポップ', name: 'イエローブロッサムスカート（※名称推定）' },
-          { num: '85', rarity: 'N', type: 'ポップ', name: 'イエローブロッサムブーツ' }
-        ];
-
-        return rawList.map(item => ({
-          ...item,
-          id: `E1-${item.num}`,
-          hasParallel: item.rarity === 'PR' || item.rarity === 'ER'
-        }));
-      }
-
-      const E2_CARD_MAP = {};
-      getEncore2CardMaster().forEach(c => { E2_CARD_MAP[c.num] = c; });
-
-      let state = {
-        seriesTitle: 'アイカツ！アンコール2弾 カードリスト',
-        seriesPrefix: 'E2',
-        lastSyncedAt: '',
-        currentFolderId: 'folder_1',
-        cards: getEncore2CardMaster(),
-        ownedCounts: {},
-        parallelOwnedCounts: {},
-        folders: {
-          folder_1: {
-            id: 'folder_1',
-            name: 'アイカツアンコール2',
-            blocks: [
-              { blockId: 1, startedAt: new Date().toISOString(), items: [] }
-            ]
-          }
-        }
-      };
-
-      let ui = {
-        searchQuery: '',
-        rarityFilter: 'ALL',
-        typeFilter: 'ALL',
-        isParallel: false,
-        drawerOpen: false,
-        undoStack: [],
-        confirmCallback: null,
-        lastMatches: []
-      };
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.folders && Array.isArray(parsed.cards) && parsed.cards.length === 85) {
-              state = { ...state, ...parsed };
-              if (!state.parallelOwnedCounts) state.parallelOwnedCounts = {};
-            }
-          }
-        } catch (e) {
-          console.error('Load error:', e);
+  const matches = [];
+  for (const [col, arr] of Object.entries(E2_ARRAYS)) {
+    for (let start = 0; start <= arr.length - history.length; start++) {
+      let ok = true;
+      for (let k = 0; k < history.length; k++) {
+        if (!arr[start + k].includes(history[k])) {
+          ok = false;
+          break;
         }
       }
-
-      function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          console.error('Save error:', e);
-        }
+      if (ok) {
+        matches.push({ col, start, nextPos: start + history.length });
       }
-
-      function getCurrentFolder() {
-        if (!state.folders[state.currentFolderId]) {
-          state.currentFolderId = Object.keys(state.folders)[0];
-        }
-        const f = state.folders[state.currentFolderId];
-        if (!Array.isArray(f.blocks) || f.blocks.length === 0) {
-          f.blocks = [{ blockId: 1, startedAt: new Date().toISOString(), items: [] }];
-        }
-        return f;
-      }
-
-      function getActiveBlock() {
-        const folder = getCurrentFolder();
-        return folder.blocks[folder.blocks.length - 1];
-      }
-
-      function getTotalRecordedInFolder(folder) {
-        return folder.blocks.reduce((sum, b) => sum + b.items.length, 0);
-      }
-
-      // === ARRAY FORECAST ENGINE (E2: 12 cols x 100 rows, random candidates per cell) ===
-      function cellHasToken(cellArr, num, isPar) {
-        if (!Array.isArray(cellArr) || cellArr.length === 0) return false;
-        const exact = isPar ? `${num}P` : num;
-        if (cellArr.includes(exact)) return true;
-        // ユーザーが通常/パラレルを押し忘れても番号が一致すれば緩やかにヒットさせる
-        if (!isPar && cellArr.includes(`${num}P`)) return false;
-        return false;
-      }
-
-      function cellMatchesItem(cellArr, item) {
-        if (!Array.isArray(cellArr) || cellArr.length === 0) return false;
-        const targetCode = item.variant === 'parallel' ? `${item.num}P` : item.num;
-        if (cellArr.includes(targetCode)) return true;
-        // ランダム候補マスでパラレル指定なしで通常が記録された場合も許容せず、まずは厳密一致
-        return false;
-      }
-
-      function findArrayMatches(items) {
-        if (!items || items.length === 0) return [];
-        const len = items.length;
-        // 直近最大10枚で照合（長すぎると1箇所のズレで消えるのを防ぐ）
-        const seq = len > 10 ? items.slice(-10) : items;
-        const sLen = seq.length;
-        const matches = [];
-
-        for (const colKey of Object.keys(E2_ARRAYS)) {
-          const colArr = E2_ARRAYS[colKey];
-          for (let start = 0; start <= colArr.length - sLen; start++) {
-            let ok = true;
-            for (let k = 0; k < sLen; k++) {
-              if (!cellMatchesItem(colArr[start + k], seq[k])) {
-                ok = false;
-                break;
-              }
-            }
-            if (ok) {
-              matches.push({
-                col: colKey,
-                startRow: start + 1,          // 1-indexed
-                currentRow: start + sLen      // 1-indexed (last matched row)
-              });
-            }
-          }
-        }
-        return matches;
-      }
-
-      function getCodeInfo(code) {
-        const isPar = code.endsWith('P');
-        const num = isPar ? code.slice(0, -1) : code;
-        const card = E2_CARD_MAP[num];
-        return {
-          code,
-          num,
-          isPar,
-          rarity: card ? card.rarity : '?',
-          name: card ? card.name : `カード${num}`
-        };
-      }
-
-      function calcNextDistances(match) {
-        const colArr = E2_ARRAYS[match.col];
-        let pr = null, er = null, par = null;
-        for (let r = match.currentRow; r < colArr.length; r++) {
-          const dist = r - match.currentRow + 1;
-          const cell = colArr[r];
-          for (const code of cell) {
-            const info = getCodeInfo(code);
-            if (pr === null && info.rarity === 'PR') pr = { dist, info, row: r + 1 };
-            if (er === null && info.rarity === 'ER') er = { dist, info, row: r + 1 };
-            if (par === null && info.isPar) par = { dist, info, row: r + 1 };
-          }
-          if (pr && er && par) break;
-        }
-        return { pr, er, par };
-      }
-
-      function renderForecastPanel() {
-        const panel = document.getElementById('array-forecast-panel');
-        if (state.seriesPrefix !== 'E2') {
-          panel.classList.add('hidden');
-          return;
-        }
-        panel.classList.remove('hidden');
-
-        const activeBlock = getActiveBlock();
-        const items = activeBlock.items;
-        const dot = document.getElementById('forecast-dot');
-        const headline = document.getElementById('forecast-headline');
-        const subline = document.getElementById('forecast-subline');
-        const btnDetail = document.getElementById('btn-open-forecast-detail');
-        const elPr = document.getElementById('dist-pr');
-        const elEr = document.getElementById('dist-er');
-        const elPar = document.getElementById('dist-par');
-
-        if (items.length === 0) {
-          ui.lastMatches = [];
-          dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
-          headline.textContent = '配列予測: 待機中（連続タップで自動検索）';
-          elPr.textContent = '--';
-          elEr.textContent = '--';
-          elPar.textContent = '--';
-          subline.textContent = '現在のグループで2〜3枚記録すると、12列×100行から位置を特定します';
-          btnDetail.classList.add('hidden');
-          return;
-        }
-
-        const matches = findArrayMatches(items);
-        ui.lastMatches = matches;
-
-        if (matches.length === 0) {
-          dot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0';
-          headline.textContent = '配列予測: 一致なし（並び直し/別配列）';
-          elPr.textContent = '--';
-          elEr.textContent = '--';
-          elPar.textContent = '--';
-          subline.textContent = '「並び直し(区切り)」を押すか、1つ戻して入力を確認してください';
-          btnDetail.classList.add('hidden');
-          return;
-        }
-
-        if (matches.length === 1) {
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
-          const m = matches[0];
-          const d = calcNextDistances(m);
-          headline.textContent = `特定! 列${m.col}・No.${m.currentRow}の次`;
-          elPr.textContent = d.pr ? `あと${d.pr.dist}枚` : 'なし';
-          elEr.textContent = d.er ? `あと${d.er.dist}枚` : 'なし';
-          elPar.textContent = d.par ? `あと${d.par.dist}枚` : 'なし';
-
-          const nextCell = E2_ARRAYS[m.col][m.currentRow] || [];
-          const nextText = nextCell.length > 0
-            ? nextCell.map(c => {
-                const i = getCodeInfo(c);
-                return `${i.code}(${i.rarity})${i.name}`;
-              }).join(' / ')
-            : 'シート末尾(No.100)';
-          subline.textContent = `次: ${nextText}`;
-          btnDetail.classList.remove('hidden');
-          return;
-        }
-
-        // 複数候補（2件以上）
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
-        headline.textContent = `候補 ${matches.length}件（あと1〜2枚で絞り込み）`;
-        const allDists = matches.map(m => calcNextDistances(m));
-        const fmtMin = (key) => {
-          const vals = allDists.map(x => x[key] ? x[key].dist : null).filter(v => v !== null);
-          if (vals.length === 0) return 'なし';
-          const mn = Math.min(...vals);
-          const mx = Math.max(...vals);
-          return mn === mx ? `あと${mn}枚` : `${mn}〜${mx}枚`;
-        };
-        elPr.textContent = fmtMin('pr');
-        elEr.textContent = fmtMin('er');
-        elPar.textContent = fmtMin('par');
-        const preview = matches.slice(0, 4).map(m => `列${m.col}-No.${m.currentRow}`).join(' / ');
-        subline.textContent = `候補: ${preview}${matches.length > 4 ? ' ...' : ''}`;
-        btnDetail.classList.remove('hidden');
-      }
-
-      function renderForecastDetailModal() {
-        const body = document.getElementById('forecast-detail-body');
-        const matches = ui.lastMatches || [];
-        if (matches.length === 0) {
-          body.innerHTML = `<div class="text-center py-8 text-slate-400">一致する配列候補がありません</div>`;
-          return;
-        }
-
-        body.innerHTML = matches.slice(0, 8).map(m => {
-          const d = calcNextDistances(m);
-          const colArr = E2_ARRAYS[m.col];
-          let upcomingHtml = '';
-          for (let offset = 0; offset < 12; offset++) {
-            const idx = m.currentRow + offset;
-            if (idx >= colArr.length) break;
-            const cell = colArr[idx];
-            const badges = cell.map(code => {
-              const info = getCodeInfo(code);
-              const cls = info.isPar
-                ? 'bg-gradient-to-r from-amber-400 to-pink-500 text-white'
-                : (info.rarity === 'PR' ? 'bg-pink-500 text-white'
-                : (info.rarity === 'ER' ? 'bg-amber-400 text-white'
-                : (info.rarity === 'R' ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-700')));
-              return `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${cls} mr-1 mb-0.5">${info.code} ${info.rarity} ${escapeHtml(info.name)}</span>`;
-            }).join('');
-            upcomingHtml += `
-              <div class="flex items-start gap-2 py-1 border-b border-slate-100 last:border-b-0">
-                <div class="w-14 shrink-0 text-[11px] font-mono font-extrabold text-slate-500">+${offset + 1}枚目<br><span class="text-[9px] text-slate-400">No.${idx + 1}</span></div>
-                <div class="flex-1 min-w-0">${badges || '<span class="text-slate-400">空</span>'}</div>
-              </div>`;
-          }
-
-          return `
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-slate-800">列${m.col}（現在 No.${m.currentRow}）</span>
-                <div class="flex gap-1 text-[10px] font-bold">
-                  <span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-700">PR:${d.pr ? d.pr.dist : '-'}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">ER:${d.er ? d.er.dist : '-'}</span>
-                  <span class="px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-800">P:${d.par ? d.par.dist : '-'}</span>
-                </div>
-              </div>
-              <div class="bg-white rounded-lg px-2 py-1 border border-slate-100">${upcomingHtml}</div>
-            </div>`;
-        }).join('');
-      }
-
-      let toastTimer = null;
-      function showStealthToast(msg) {
-        const el = document.getElementById('stealth-toast');
-        el.textContent = msg;
-        el.classList.remove('opacity-0');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          el.classList.add('opacity-0');
-        }, 1800);
-      }
-
-      function renderCollectionStats() {
-        document.getElementById('app-main-title').textContent = state.seriesTitle;
-        document.getElementById('btn-quick-series').textContent = `${state.seriesPrefix}弾`;
-
-        const normalTotal = state.cards.length;
-        const parallelCards = state.cards.filter(c => c.hasParallel);
-        const totalSpecies = normalTotal + parallelCards.length;
-
-        const ownedNormal = state.cards.filter(c => (state.ownedCounts[c.id] || 0) > 0).length;
-        const ownedParallel = parallelCards.filter(c => (state.parallelOwnedCounts[c.id] || 0) > 0).length;
-        const ownedTotal = ownedNormal + ownedParallel;
-
-        const pct = totalSpecies > 0 ? Math.round((ownedTotal / totalSpecies) * 100) : 0;
-
-        document.getElementById('comp-text').textContent = `所持: ${ownedTotal}/${totalSpecies}種 (PAR ${ownedParallel}/${parallelCards.length})`;
-        document.getElementById('comp-percent').textContent = `コンプ率 ${pct}%`;
-        document.getElementById('comp-progress-bar').style.width = `${pct}%`;
-      }
-
-      function renderCardList() {
-        const container = document.getElementById('card-list-container');
-        const q = ui.searchQuery.trim().toLowerCase();
-
-        const filtered = state.cards.filter(card => {
-          if (ui.isParallel && !card.hasParallel) return false;
-          if (ui.rarityFilter !== 'ALL' && card.rarity !== ui.rarityFilter) return false;
-          if (ui.typeFilter !== 'ALL' && card.type !== ui.typeFilter) return false;
-          if (q) {
-            const matchNum = card.num.includes(q) || card.id.toLowerCase().includes(q);
-            const matchText = card.name.toLowerCase().includes(q);
-            return matchNum || matchText;
-          }
-          return true;
-        });
-
-        if (filtered.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-12 bg-white rounded-2xl border border-pink-100 text-xs text-slate-400">
-              条件に一致するカードが見つかりません
-            </div>`;
-          return;
-        }
-
-        container.innerHTML = filtered.map(card => {
-          const normCount = state.ownedCounts[card.id] || 0;
-          const parCount = state.parallelOwnedCounts[card.id] || 0;
-          const badgeClass = RARITY_BADGE[card.rarity] || RARITY_BADGE.N;
-          const typeClass = TYPE_BADGE[card.type] || 'bg-slate-50 text-slate-600 border-slate-200';
-          const isOwned = normCount > 0 || parCount > 0;
-
-          const parTargetTag = card.hasParallel
-            ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-300">PAR有</span>`
-            : '';
-
-          let statusHtml = '';
-          if (ui.isParallel) {
-            statusHtml = `
-              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${parCount > 0 ? 'bg-gradient-to-r from-amber-400 to-pink-500 text-white shadow-2xs' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
-                ${parCount > 0 ? `PAR ${parCount}` : 'PAR未所持'}
-              </span>`;
-          } else {
-            statusHtml = `
-              <div class="flex flex-col items-end gap-0.5">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${normCount > 0 ? 'bg-pink-50 text-pink-600 border border-pink-200' : 'bg-slate-50 text-slate-400 border border-slate-200'}">
-                  ${normCount > 0 ? `通常 ${normCount}` : '未所持'}
-                </span>
-                ${parCount > 0 ? `<span class="px-2 py-0.2 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">PAR ${parCount}</span>` : ''}
-              </div>`;
-          }
-
-          return `
-            <div data-card-id="${card.id}" class="card-item-row flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-white border ${ui.isParallel ? 'border-amber-200' : (isOwned ? 'border-pink-200 shadow-[0_2px_8px_rgba(236,72,153,0.05)]' : 'border-slate-100')} active:scale-[0.99] transition cursor-pointer">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="flex flex-col items-center justify-center w-14 shrink-0">
-                  <span class="text-[11px] font-mono font-extrabold text-slate-600">${card.id}</span>
-                  <div class="flex items-center gap-1 mt-0.5">
-                    <span class="px-1.5 py-0.2 rounded text-[10px] font-black border ${badgeClass}">${card.rarity}</span>
-                  </div>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-xs font-bold text-slate-800 leading-snug break-words">${escapeHtml(card.name)}</div>
-                  <div class="mt-0.5 flex items-center gap-1 flex-wrap">
-                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold border ${typeClass}">${card.type}</span>
-                    ${parTargetTag}
-                  </div>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${statusHtml}
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      function renderStatusBarAndDrawer() {
-        const folder = getCurrentFolder();
-        const activeBlock = getActiveBlock();
-        const totalInFolder = getTotalRecordedInFolder(folder);
-        const streakCount = activeBlock.items.length;
-
-        document.getElementById('bar-folder-name').textContent = folder.name;
-        document.getElementById('bar-total-count').textContent = `計${totalInFolder}枚`;
-        document.getElementById('bar-block-label').textContent = `グループ ${activeBlock.blockId}・${streakCount}枚目 ▴`;
-
-        document.getElementById('drawer-block-status').textContent = `グループ ${activeBlock.blockId}（連続 ${streakCount}枚目）`;
-        const lastEl = document.getElementById('drawer-last-card');
-        if (streakCount > 0) {
-          const lastItem = activeBlock.items[streakCount - 1];
-          const pTag = lastItem.variant === 'parallel' ? ' [パラレル]' : '';
-          lastEl.textContent = `直前: ${lastItem.cardId} (${lastItem.rarity})${pTag} ${lastItem.name}`;
-        } else {
-          lastEl.textContent = '直前: 区切り直後（未入力）';
-        }
-      }
-
-      function populateFolderSelect() {
-        const folderSel = document.getElementById('select-folder');
-        folderSel.innerHTML = '';
-        Object.values(state.folders).forEach(f => {
-          const opt = document.createElement('option');
-          opt.value = f.id;
-          const cnt = getTotalRecordedInFolder(f);
-          opt.textContent = `${f.name} (${cnt}枚)`;
-          if (f.id === state.currentFolderId) opt.selected = true;
-          folderSel.appendChild(opt);
-        });
-      }
-
-      function handleCardTap(cardId) {
-        const card = state.cards.find(c => c.id === cardId);
-        if (!card) return;
-
-        const folder = getCurrentFolder();
-        const activeBlock = getActiveBlock();
-        const isPar = ui.isParallel && card.hasParallel;
-        const variant = isPar ? 'parallel' : 'normal';
-
-        const prevNorm = state.ownedCounts[cardId] || 0;
-        const prevPar = state.parallelOwnedCounts[cardId] || 0;
-
-        if (isPar) {
-          state.parallelOwnedCounts[cardId] = prevPar + 1;
-        } else {
-          state.ownedCounts[cardId] = prevNorm + 1;
-        }
-
-        const seqInBlock = activeBlock.items.length + 1;
-        activeBlock.items.push({
-          seqInBlock,
-          cardId: card.id,
-          num: card.num,
-          rarity: card.rarity,
-          type: card.type,
-          variant,
-          name: card.name,
-          timestamp: new Date().toISOString()
-        });
-
-        ui.undoStack.push({
-          type: 'ADD_CARD',
-          folderId: folder.id,
-          blockId: activeBlock.blockId,
-          cardId,
-          variant,
-          prevNorm,
-          prevPar
-        });
-        if (ui.undoStack.length > 50) ui.undoStack.shift();
-
-        if (ui.isParallel) {
-          setParallelMode(false);
-        }
-
-        if (/^\d+$/.test(ui.searchQuery.trim())) {
-          ui.searchQuery = '';
-          document.getElementById('search-input').value = '';
-          document.getElementById('btn-clear-search').classList.add('hidden');
-        }
-
-        saveState();
-        populateFolderSelect();
-        renderCollectionStats();
-        renderCardList();
-        renderStatusBarAndDrawer();
-        renderForecastPanel();
-
-        if (navigator.vibrate) navigator.vibrate(20);
-        const vLabel = variant === 'parallel' ? '【パラレル】' : '';
-        showStealthToast(`${card.id} (${card.rarity})${vLabel} 所持 +1（G${activeBlock.blockId}-${seqInBlock}）`);
-      }
-
-      function setParallelMode(isPar) {
-        ui.isParallel = isPar;
-        const btnNorm = document.getElementById('btn-variant-normal');
-        const btnPar = document.getElementById('btn-variant-parallel');
-        const banner = document.getElementById('parallel-mode-banner');
-
-        if (isPar) {
-          btnNorm.className = 'px-2 py-1 rounded-lg text-slate-500 text-[11px] font-bold transition';
-          btnPar.className = 'px-2 py-1 rounded-lg bg-gradient-to-r from-amber-400 to-pink-500 text-white shadow-2xs text-[11px] font-extrabold transition';
-          banner.classList.remove('hidden');
-        } else {
-          btnNorm.className = 'px-2 py-1 rounded-lg bg-white text-slate-800 shadow-2xs text-[11px] font-extrabold transition';
-          btnPar.className = 'px-2 py-1 rounded-lg text-slate-500 text-[11px] font-bold transition';
-          banner.classList.add('hidden');
-        }
-        renderCardList();
-      }
-
-      function startNewBlock() {
-        const folder = getCurrentFolder();
-        const activeBlock = getActiveBlock();
-
-        if (activeBlock.items.length === 0) {
-          showStealthToast(`すでにグループ ${activeBlock.blockId} の先頭です`);
-          return;
-        }
-
-        const nextBlockId = activeBlock.blockId + 1;
-        folder.blocks.push({
-          blockId: nextBlockId,
-          startedAt: new Date().toISOString(),
-          items: []
-        });
-
-        ui.undoStack.push({
-          type: 'NEW_BLOCK',
-          folderId: folder.id,
-          blockId: nextBlockId
-        });
-
-        saveState();
-        renderStatusBarAndDrawer();
-        renderForecastPanel();
-        if (navigator.vibrate) navigator.vibrate([15, 30, 15]);
-        showStealthToast(`区切り完了 → グループ ${nextBlockId} を開始`);
-      }
-
-      function undoLastAction() {
-        const last = ui.undoStack.pop();
-        if (!last) {
-          showStealthToast('取り消せる履歴がありません');
-          return;
-        }
-
-        state.currentFolderId = last.folderId;
-        const folder = getCurrentFolder();
-
-        if (last.type === 'ADD_CARD') {
-          const targetBlock = folder.blocks.find(b => b.blockId === last.blockId);
-          if (targetBlock && targetBlock.items.length > 0) {
-            targetBlock.items.pop();
-          }
-          if (last.variant === 'parallel') {
-            if (last.prevPar > 0) {
-              state.parallelOwnedCounts[last.cardId] = last.prevPar;
-            } else {
-              delete state.parallelOwnedCounts[last.cardId];
-            }
-          } else {
-            if (last.prevNorm > 0) {
-              state.ownedCounts[last.cardId] = last.prevNorm;
-            } else {
-              delete state.ownedCounts[last.cardId];
-            }
-          }
-          showStealthToast(`${last.cardId} の記録を取り消しました`);
-        } else if (last.type === 'NEW_BLOCK') {
-          if (folder.blocks.length > 1 && folder.blocks[folder.blocks.length - 1].items.length === 0) {
-            folder.blocks.pop();
-          }
-          showStealthToast('直前の区切りを取り消しました');
-        }
-
-        saveState();
-        populateFolderSelect();
-        renderCollectionStats();
-        renderCardList();
-        renderStatusBarAndDrawer();
-        renderForecastPanel();
-        if (document.getElementById('modal-manager').classList.contains('flex')) {
-          renderBlockLogModal();
-        }
-      }
-
-      function renderBlockLogModal() {
-        const folder = getCurrentFolder();
-        document.getElementById('log-view-label').textContent = `${folder.name}（計${getTotalRecordedInFolder(folder)}枚）`;
-
-        const listEl = document.getElementById('block-log-list');
-        const nonEmptyBlocks = folder.blocks.filter(b => b.items.length > 0);
-
-        if (nonEmptyBlocks.length === 0) {
-          listEl.innerHTML = `
-            <div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-400">
-              まだこのフォルダに記録されたデータがありません
-            </div>`;
-          return;
-        }
-
-        listEl.innerHTML = [...nonEmptyBlocks].reverse().map(block => {
-          const rowsHtml = block.items.map(item => {
-            const badge = RARITY_BADGE[item.rarity] || RARITY_BADGE.N;
-            const parPill = item.variant === 'parallel'
-              ? '<span class="px-1 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-black shrink-0">PAR</span>'
-              : '';
-            return `
-              <div class="flex items-center justify-between px-2.5 py-1.5 bg-white rounded-lg border border-slate-100">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-mono font-bold text-[11px] text-slate-400 w-5 shrink-0">${item.seqInBlock}.</span>
-                  <span class="px-1.5 py-0.2 rounded text-[10px] font-black border ${badge} shrink-0">${item.rarity}</span>
-                  <span class="font-mono font-bold text-slate-700 shrink-0">${item.cardId}</span>
-                  ${parPill}
-                  <span class="text-[11px] text-slate-500 truncate">${escapeHtml(item.name)}</span>
-                </div>
-              </div>`;
-          }).join('');
-
-          return `
-            <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-sky-700">グループ ${block.blockId}（${block.items.length}枚連続）</span>
-                <span class="text-[10px] text-slate-400">${block.startedAt.slice(11, 16)}〜</span>
-              </div>
-              <div class="space-y-1">${rowsHtml}</div>
-            </div>`;
-        }).join('');
-      }
-
-      function renderCardEditorModal() {
-        const listEl = document.getElementById('card-editor-list');
-        listEl.innerHTML = state.cards.map((c, idx) => `
-          <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
-            <span class="font-mono text-[11px] font-bold text-slate-600 w-12 shrink-0">${c.id}</span>
-            <select data-edit-rarity="${idx}" class="bg-white border border-slate-200 rounded-lg px-1 py-1 text-[11px] font-bold text-slate-700">
-              ${['PR', 'ER', 'R', 'N'].map(r => `<option value="${r}" ${c.rarity === r ? 'selected' : ''}>${r}</option>`).join('')}
-            </select>
-            <input data-edit-name="${idx}" type="text" value="${escapeHtml(c.name)}" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-800" />
-            <label class="flex items-center gap-0.5 text-[10px] font-bold text-amber-700 shrink-0">
-              <input data-edit-par="${idx}" type="checkbox" ${c.hasParallel ? 'checked' : ''} />PAR
-            </label>
-          </div>
-        `).join('');
-      }
-
-      function generateCurrentFolderCSV() {
-        const folder = getCurrentFolder();
-        const lines = ['folder_name,block_id,seq_in_block,card_id,rarity,type,variant,card_name,timestamp'];
-        folder.blocks.forEach(block => {
-          block.items.forEach(item => {
-            const fName = `"${folder.name.replace(/"/g, '""')}"`;
-            const cName = `"${(item.name || '').replace(/"/g, '""')}"`;
-            lines.push(`${fName},${block.blockId},${item.seqInBlock},${item.cardId},${item.rarity},${item.type || ''},${item.variant || 'normal'},${cName},${item.timestamp}`);
-          });
-        });
-        return lines.join('\n');
-      }
-
-      function setSyncStatus(text, type = 'info', autoOpenModal = false) {
-        const statusEl = document.getElementById('sync-status-msg');
-        if (!statusEl) return;
-
-        statusEl.classList.remove('hidden');
-        statusEl.textContent = text;
-
-        if (type === 'success') {
-          statusEl.className = 'text-[11px] font-bold p-2.5 rounded-lg bg-emerald-100 text-emerald-800 whitespace-pre-wrap break-all select-text';
-        } else if (type === 'error') {
-          statusEl.className = 'text-[11px] font-bold p-2.5 rounded-lg bg-rose-100 text-rose-800 whitespace-pre-wrap break-all select-text';
-          if (autoOpenModal) {
-            const modalManager = document.getElementById('modal-manager');
-            modalManager.classList.remove('hidden');
-            modalManager.classList.add('flex');
-            document.getElementById('mtab-drive').click();
-          }
-        } else {
-          statusEl.className = 'text-[11px] font-bold p-2.5 rounded-lg bg-sky-100 text-sky-800 whitespace-pre-wrap break-all select-text';
-        }
-      }
-
-      async function syncToGoogleDrive() {
-        const folder = getCurrentFolder();
-        const payload = {
-          exportedAt: new Date().toISOString(),
-          seriesTitle: state.seriesTitle,
-          seriesPrefix: state.seriesPrefix,
-          activeFolderId: folder.id,
-          activeFolderName: folder.name,
-          ownedCounts: state.ownedCounts,
-          parallelOwnedCounts: state.parallelOwnedCounts,
-          folders: state.folders
-        };
-
-        showStealthToast('Googleドライブへ送信中...');
-        setSyncStatus('Googleドライブへ送信中...', 'info', false);
-
-        try {
-          const res = await fetch(GAS_WEBHOOK_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!res.ok) {
-            throw new Error(`HTTPエラー (${res.status}): GASの公開設定を確認してください。`);
-          }
-
-          const result = await res.json();
-
-          if (result && (result.status === 'success' || result.status === 'ok')) {
-            state.lastSyncedAt = result.savedAt || new Date().toLocaleString('ja-JP');
-            saveState();
-            showStealthToast(`ドライブ保存完了 (${result.fileName})`);
-            setSyncStatus(`保存完了: ${result.fileName}\n送信日時: ${state.lastSyncedAt}`, 'success', false);
-          } else {
-            const gasMsg = (result && result.message) ? result.message : '不明なGASエラー';
-            showStealthToast('GAS側エラー（詳細を表示します）');
-            setSyncStatus(`GAS側エラー:\n${gasMsg}`, 'error', true);
-          }
-        } catch (err) {
-          console.error('Drive Sync Error:', err);
-          if (err.message && err.message.includes('Failed to fetch')) {
-            setSyncStatus('通信エラー検出。GAS側のエラーログを自動照会中...', 'info', true);
-            try {
-              const diagRes = await fetch(GAS_WEBHOOK_URL, { method: 'GET' });
-              const diagData = await diagRes.json();
-
-              if (diagData && diagData.lastExecution && diagData.lastExecution.result === 'ERROR') {
-                showStealthToast('GAS内部エラーを検出しました');
-                setSyncStatus(
-                  `送信失敗（GAS内部エラー）\n発生時刻: ${diagData.lastExecution.time}\n詳細: ${diagData.lastExecution.detail}`,
-                  'error',
-                  true
-                );
-                return;
-              } else if (diagData && diagData.status === 'error') {
-                showStealthToast('GAS設定エラーを検出しました');
-                setSyncStatus(`GAS設定エラー:\n${diagData.message}`, 'error', true);
-                return;
-              }
-            } catch (diagErr) {
-              showStealthToast('GASサーバーに接続できません');
-              setSyncStatus(
-                `送信失敗: GASに接続できませんでした。\n【確認ポイント】\n・GASのアクセス権限が「全員」になっているか\n・ネット接続がオフラインになっていないか`,
-                'error',
-                true
-              );
-              return;
-            }
-          }
-          showStealthToast('送信エラー（詳細を確認してください）');
-          setSyncStatus(`送信失敗: ${err.message}`, 'error', true);
-        }
-      }
-
-      function switchSeries(prefix) {
-        state.seriesPrefix = prefix;
-        if (prefix === 'E2') {
-          state.seriesTitle = 'アイカツ！アンコール2弾 カードリスト';
-          state.cards = getEncore2CardMaster();
-        } else {
-          state.seriesTitle = 'アイカツ！アンコール1弾 カードリスト';
-          state.cards = getEncore1CardMaster();
-        }
-        saveState();
-        renderCollectionStats();
-        renderCardList();
-        renderForecastPanel();
-        if (document.getElementById('modal-manager').classList.contains('flex')) {
-          renderCardEditorModal();
-        }
-        showStealthToast(`${prefix}弾モードに切り替えました`);
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function openConfirm(title, message, onYes) {
-        document.getElementById('confirm-title').textContent = title;
-        document.getElementById('confirm-message').textContent = message;
-        ui.confirmCallback = onYes;
-        const m = document.getElementById('modal-confirm');
-        m.classList.remove('hidden');
-        m.classList.add('flex');
-      }
-
-      function bindEvents() {
-        document.getElementById('card-list-container').addEventListener('click', (e) => {
-          const row = e.target.closest('.card-item-row');
-          if (!row) return;
-          row.classList.remove('row-logged');
-          void row.offsetWidth;
-          row.classList.add('row-logged');
-          handleCardTap(row.dataset.cardId);
-        });
-
-        document.getElementById('btn-open-forecast-detail').addEventListener('click', () => {
-          renderForecastDetailModal();
-          const m = document.getElementById('modal-forecast');
-          m.classList.remove('hidden');
-          m.classList.add('flex');
-        });
-        document.getElementById('btn-close-forecast').addEventListener('click', () => {
-          const m = document.getElementById('modal-forecast');
-          m.classList.add('hidden');
-          m.classList.remove('flex');
-        });
-
-        document.getElementById('btn-quick-series').addEventListener('click', () => {
-          switchSeries(state.seriesPrefix === 'E2' ? 'E1' : 'E2');
-        });
-
-        document.getElementById('btn-variant-normal').addEventListener('click', () => setParallelMode(false));
-        document.getElementById('btn-variant-parallel').addEventListener('click', () => setParallelMode(!ui.isParallel));
-        document.getElementById('btn-exit-parallel').addEventListener('click', () => setParallelMode(false));
-
-        const searchInput = document.getElementById('search-input');
-        const btnClearSearch = document.getElementById('btn-clear-search');
-        searchInput.addEventListener('input', (e) => {
-          ui.searchQuery = e.target.value;
-          btnClearSearch.classList.toggle('hidden', !ui.searchQuery);
-          renderCardList();
-        });
-
-        btnClearSearch.addEventListener('click', () => {
-          ui.searchQuery = '';
-          searchInput.value = '';
-          btnClearSearch.classList.add('hidden');
-          renderCardList();
-        });
-
-        document.querySelectorAll('.num-filter-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            if (ui.searchQuery.length >= 2 && /^\d+$/.test(ui.searchQuery)) {
-              ui.searchQuery = btn.dataset.num;
-            } else {
-              ui.searchQuery += btn.dataset.num;
-            }
-            searchInput.value = ui.searchQuery;
-            btnClearSearch.classList.remove('hidden');
-            renderCardList();
-          });
-        });
-
-        document.getElementById('btn-num-clear').addEventListener('click', () => {
-          ui.searchQuery = '';
-          searchInput.value = '';
-          btnClearSearch.classList.add('hidden');
-          renderCardList();
-        });
-
-        document.querySelectorAll('.rarity-tab').forEach(tab => {
-          tab.addEventListener('click', () => {
-            ui.rarityFilter = tab.dataset.rarity;
-            document.querySelectorAll('.rarity-tab').forEach(t => {
-              t.className = t.dataset.rarity === ui.rarityFilter
-                ? 'rarity-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-pink-500 text-white shadow-2xs shrink-0'
-                : 'rarity-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0';
-            });
-            renderCardList();
-          });
-        });
-
-        document.querySelectorAll('.type-tab').forEach(tab => {
-          tab.addEventListener('click', () => {
-            ui.typeFilter = tab.dataset.type;
-            document.querySelectorAll('.type-tab').forEach(t => {
-              t.className = t.dataset.type === ui.typeFilter
-                ? 'type-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500 text-white shrink-0'
-                : 'type-tab px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 shrink-0';
-            });
-            renderCardList();
-          });
-        });
-
-        document.getElementById('btn-new-block').addEventListener('click', startNewBlock);
-        document.getElementById('btn-undo-log').addEventListener('click', undoLastAction);
-
-        const drawer = document.getElementById('filing-drawer');
-        document.getElementById('status-bar-trigger').addEventListener('click', () => {
-          ui.drawerOpen = !ui.drawerOpen;
-          drawer.classList.toggle('hidden', !ui.drawerOpen);
-        });
-        document.getElementById('btn-close-drawer').addEventListener('click', () => {
-          ui.drawerOpen = false;
-          drawer.classList.add('hidden');
-        });
-        document.getElementById('btn-drawer-sync').addEventListener('click', syncToGoogleDrive);
-
-        document.getElementById('select-folder').addEventListener('change', (e) => {
-          state.currentFolderId = e.target.value;
-          saveState();
-          renderStatusBarAndDrawer();
-          renderForecastPanel();
-        });
-
-        const modalFolder = document.getElementById('modal-new-folder');
-        document.getElementById('btn-add-folder').addEventListener('click', () => {
-          document.getElementById('input-folder-name').value = '';
-          modalFolder.classList.remove('hidden');
-          modalFolder.classList.add('flex');
-        });
-        document.getElementById('btn-cancel-folder').addEventListener('click', () => {
-          modalFolder.classList.add('hidden');
-          modalFolder.classList.remove('flex');
-        });
-        document.getElementById('btn-create-folder').addEventListener('click', () => {
-          const name = document.getElementById('input-folder-name').value.trim();
-          if (!name) return;
-          const id = 'folder_' + Date.now();
-          state.folders[id] = {
-            id,
-            name,
-            blocks: [{ blockId: 1, startedAt: new Date().toISOString(), items: [] }]
-          };
-          state.currentFolderId = id;
-          saveState();
-          populateFolderSelect();
-          renderStatusBarAndDrawer();
-          renderForecastPanel();
-          modalFolder.classList.add('hidden');
-          modalFolder.classList.remove('flex');
-          showStealthToast(`「${name}」を作成しました`);
-        });
-
-        const modalManager = document.getElementById('modal-manager');
-        document.getElementById('btn-open-manager').addEventListener('click', () => {
-          renderBlockLogModal();
-          document.getElementById('export-output-box').value = generateCurrentFolderCSV();
-          modalManager.classList.remove('hidden');
-          modalManager.classList.add('flex');
-        });
-        document.getElementById('btn-close-manager').addEventListener('click', () => {
-          modalManager.classList.add('hidden');
-          modalManager.classList.remove('flex');
-        });
-
-        const mTabs = {
-          logs: { btn: document.getElementById('mtab-logs'), view: document.getElementById('mview-logs') },
-          drive: { btn: document.getElementById('mtab-drive'), view: document.getElementById('mview-drive') },
-          cards: { btn: document.getElementById('mtab-cards'), view: document.getElementById('mview-cards') }
-        };
-        Object.entries(mTabs).forEach(([key, obj]) => {
-          obj.btn.addEventListener('click', () => {
-            Object.entries(mTabs).forEach(([k, o]) => {
-              if (k === key) {
-                o.btn.className = 'py-1.5 rounded-lg bg-pink-500 text-white text-xs font-extrabold';
-                o.view.classList.remove('hidden');
-              } else {
-                o.btn.className = 'py-1.5 rounded-lg bg-white text-slate-600 text-xs font-bold';
-                o.view.classList.add('hidden');
-              }
-            });
-            if (key === 'logs') renderBlockLogModal();
-            if (key === 'drive') {
-              document.getElementById('export-output-box').value = generateCurrentFolderCSV();
-            }
-            if (key === 'cards') renderCardEditorModal();
-          });
-        });
-
-        document.getElementById('btn-modal-undo').addEventListener('click', undoLastAction);
-        document.getElementById('btn-sync-drive-now').addEventListener('click', syncToGoogleDrive);
-
-        document.getElementById('btn-export-csv').addEventListener('click', () => {
-          const csv = generateCurrentFolderCSV();
-          const box = document.getElementById('export-output-box');
-          box.value = csv;
-          box.select();
-          box.setSelectionRange(0, 99999);
-          try {
-            document.execCommand('copy');
-            showStealthToast('CSVデータをコピーしました');
-          } catch (err) {
-            showStealthToast('テキスト枠からコピーしてください');
-          }
-        });
-
-        document.getElementById('btn-export-json').addEventListener('click', () => {
-          const json = JSON.stringify(state, null, 2);
-          document.getElementById('export-output-box').value = json;
-          const blob = new Blob([json], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `aikatsu_${state.seriesPrefix}_log_${new Date().toISOString().slice(0, 10)}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showStealthToast('JSONファイルを保存しました');
-        });
-
-        document.getElementById('btn-reset-current-folder').addEventListener('click', () => {
-          openConfirm('フォルダ記録の消去', '現在選択中のフォルダの連続ログをすべて消去しますか？', () => {
-            const folder = getCurrentFolder();
-            folder.blocks = [{ blockId: 1, startedAt: new Date().toISOString(), items: [] }];
-            saveState();
-            populateFolderSelect();
-            renderStatusBarAndDrawer();
-            renderBlockLogModal();
-            renderForecastPanel();
-            showStealthToast('フォルダ記録を消去しました');
-          });
-        });
-
-        document.getElementById('btn-switch-encore1').addEventListener('click', () => switchSeries('E1'));
-        document.getElementById('btn-switch-encore2').addEventListener('click', () => switchSeries('E2'));
-
-        const cardEditorEl = document.getElementById('card-editor-list');
-        cardEditorEl.addEventListener('change', (e) => {
-          if (e.target.dataset.editRarity !== undefined) {
-            const idx = Number(e.target.dataset.editRarity);
-            state.cards[idx].rarity = e.target.value;
-            saveState();
-            renderCardList();
-          }
-          if (e.target.dataset.editName !== undefined) {
-            const idx = Number(e.target.dataset.editName);
-            state.cards[idx].name = e.target.value.trim() || state.cards[idx].name;
-            saveState();
-            renderCardList();
-          }
-          if (e.target.dataset.editPar !== undefined) {
-            const idx = Number(e.target.dataset.editPar);
-            state.cards[idx].hasParallel = e.target.checked;
-            saveState();
-            renderCollectionStats();
-            renderCardList();
-          }
-        });
-
-        const modalConfirm = document.getElementById('modal-confirm');
-        document.getElementById('btn-confirm-no').addEventListener('click', () => {
-          modalConfirm.classList.add('hidden');
-          modalConfirm.classList.remove('flex');
-          ui.confirmCallback = null;
-        });
-        document.getElementById('btn-confirm-yes').addEventListener('click', () => {
-          if (typeof ui.confirmCallback === 'function') ui.confirmCallback();
-          modalConfirm.classList.add('hidden');
-          modalConfirm.classList.remove('flex');
-          ui.confirmCallback = null;
-        });
-      }
-
-      loadState();
-      populateFolderSelect();
-      bindEvents();
-      renderCollectionStats();
-      renderCardList();
-      renderStatusBarAndDrawer();
-      renderForecastPanel();
-    })();
-  </script>
+    }
+  }
+
+  matchCount.textContent = `一致: ${matches.length}件`;
+
+  if (matches.length === 0) {
+    resultsEl.innerHTML = '<div class="panel empty-msg">一致する配列が見つかりませんでした。入力を確認してください。</div>';
+    return;
+  }
+
+  resultsEl.innerHTML = '';
+  matches.forEach(m => {
+    const arr = E2_ARRAYS[m.col];
+    const card = document.createElement('div');
+    card.className = 'result-card';
+
+    const header = document.createElement('div');
+    header.className = 'result-header';
+    header.innerHTML = `<span>配列 ${m.col}（${m.start + 1}〜${m.nextPos}番目）</span><span class="badge">一致</span>`;
+    card.appendChild(header);
+
+    const nextList = document.createElement('div');
+    nextList.className = 'next-list';
+
+    const showCount = 10;
+    for (let offset = 0; offset < showCount; offset++) {
+      const idx = m.nextPos + offset;
+      if (idx >= arr.length) break;
+      const cell = arr[idx];
+      const hasP = cell.some(c => c.endsWith('P'));
+      const box = document.createElement('div');
+      box.className = 'next-step' + (hasP ? ' is-p' : '');
+      box.innerHTML = `<span class="step-label">+${offset + 1} (${idx + 1})</span><span class="step-val">${cell.join(' / ')}</span>`;
+      nextList.appendChild(box);
+    }
+
+    if (m.nextPos >= arr.length) {
+      nextList.innerHTML = '<span style="color: var(--muted); font-size: 0.85rem;">配列の終端（100番目）に到達しました。</span>';
+    }
+
+    card.appendChild(nextList);
+    resultsEl.appendChild(card);
+  });
+}
+
+cardInput.addEventListener('input', renderSuggestions);
+
+cardInput.addEventListener('keydown', (e) => {
+  const items = suggestBox.querySelectorAll('.suggest-item');
+  if (e.key === 'ArrowDown' && items.length) {
+    e.preventDefault();
+    activeSuggestIdx = (activeSuggestIdx + 1) % items.length;
+    items.forEach((el, i) => el.classList.toggle('active', i === activeSuggestIdx));
+  } else if (e.key === 'ArrowUp' && items.length) {
+    e.preventDefault();
+    activeSuggestIdx = (activeSuggestIdx - 1 + items.length) % items.length;
+    items.forEach((el, i) => el.classList.toggle('active', i === activeSuggestIdx));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (activeSuggestIdx >= 0 && items[activeSuggestIdx]) {
+      addCode(items[activeSuggestIdx].textContent);
+    } else if (cardInput.value.trim()) {
+      addCode(cardInput.value);
+    }
+  } else if (e.key === 'Escape') {
+    suggestBox.classList.remove('open');
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.input-wrap')) {
+    suggestBox.classList.remove('open');
+  }
+});
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  if (cardInput.value.trim()) addCode(cardInput.value);
+});
+document.getElementById('undoBtn').addEventListener('click', () => {
+  history.pop();
+  render();
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  history = [];
+  render();
+});
+
+render();
+</script>
 </body>
 </html>
