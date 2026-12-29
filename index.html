@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>配列予測ツール</title>
+<title>カード管理ツール</title>
 <style>
   :root {
     --bg: #f4f6fa;
@@ -11,11 +11,19 @@
     --primary: #4f46e5;
     --primary-light: #eef2ff;
     --accent: #ec4899;
+    --pr-bg: #fff7ed;
+    --pr-border: #fdba74;
+    --pr-text: #c2410c;
+    --er-bg: #f5f3ff;
+    --er-border: #c4b5fd;
+    --er-text: #6d28d9;
+    --p-bg: #fdf2f8;
+    --p-border: #f9a8d4;
+    --p-text: #be185d;
     --text: #1e293b;
     --muted: #64748b;
     --border: #e2e8f0;
     --ok: #10b981;
-    --warn: #f59e0b;
   }
   * { box-sizing: border-box; }
   body {
@@ -26,7 +34,7 @@
     padding: 16px;
   }
   .container {
-    max-width: 720px;
+    max-width: 780px;
     margin: 0 auto;
   }
   h1 {
@@ -71,18 +79,10 @@
     cursor: pointer;
     white-space: nowrap;
   }
-  .btn-primary {
-    background: var(--primary);
-    color: #fff;
-  }
-  .btn-secondary {
-    background: #e2e8f0;
-    color: var(--text);
-  }
-  .btn-danger {
-    background: #fee2e2;
-    color: #b91c1c;
-  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-secondary { background: #e2e8f0; color: var(--text); }
+  .btn-danger { background: #fee2e2; color: #b91c1c; }
+
   .suggest-box {
     display: none;
     position: absolute;
@@ -92,7 +92,7 @@
     background: #fff;
     border: 1.5px solid var(--primary);
     border-radius: 8px;
-    max-height: 220px;
+    max-height: 260px;
     overflow-y: auto;
     z-index: 50;
     box-shadow: 0 6px 16px rgba(0,0,0,0.1);
@@ -104,28 +104,36 @@
     padding: 8px;
   }
   .suggest-item {
-    padding: 6px 12px;
+    padding: 6px 10px;
     border-radius: 6px;
     background: var(--primary-light);
     color: var(--primary);
     font-weight: 600;
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     cursor: pointer;
     border: 1px solid #c7d2fe;
+    text-align: left;
   }
   .suggest-item:hover, .suggest-item.active {
     background: var(--primary);
     color: #fff;
   }
   .suggest-item.is-p {
-    background: #fdf2f8;
-    color: var(--accent);
-    border-color: #fbcfe8;
+    background: var(--p-bg);
+    color: var(--p-text);
+    border-color: var(--p-border);
   }
-  .suggest-item.is-p:hover, .suggest-item.is-p.active {
-    background: var(--accent);
-    color: #fff;
+  .suggest-item.is-pr {
+    background: var(--pr-bg);
+    color: var(--pr-text);
+    border-color: var(--pr-border);
   }
+  .suggest-item.is-er {
+    background: var(--er-bg);
+    color: var(--er-text);
+    border-color: var(--er-border);
+  }
+
   .hint {
     font-size: 0.78rem;
     color: var(--muted);
@@ -147,12 +155,11 @@
     background: var(--primary-light);
     color: var(--primary);
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
   }
-  .chip.is-p {
-    background: #fdf2f8;
-    color: var(--accent);
-  }
+  .chip.is-p { background: var(--p-bg); color: var(--p-text); }
+  .chip.is-pr { background: var(--pr-bg); color: var(--pr-text); }
+  .chip.is-er { background: var(--er-bg); color: var(--er-text); }
   .chip button {
     padding: 0 4px;
     background: transparent;
@@ -168,10 +175,8 @@
     margin-top: 10px;
     flex-wrap: wrap;
   }
-  .match-count {
-    font-size: 0.9rem;
-    font-weight: 600;
-  }
+  .match-count { font-size: 0.9rem; font-weight: 600; }
+
   .result-card {
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -188,12 +193,25 @@
     font-size: 0.95rem;
   }
   .badge {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     padding: 2px 8px;
     border-radius: 999px;
     background: var(--ok);
     color: #fff;
   }
+  .rarity-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-right: 3px;
+    vertical-align: middle;
+  }
+  .rarity-pr { background: #ea580c; color: #fff; }
+  .rarity-er { background: #7c3aed; color: #fff; }
+  .rarity-p  { background: #db2777; color: #fff; }
+
   .next-list {
     display: flex;
     flex-wrap: wrap;
@@ -204,25 +222,52 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 6px 10px;
-    min-width: 72px;
+    min-width: 84px;
+    max-width: 220px;
     text-align: center;
   }
   .next-step .step-label {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     color: var(--muted);
     display: block;
+    margin-bottom: 2px;
   }
   .next-step .step-val {
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     font-weight: 700;
     color: var(--text);
   }
-  .next-step.is-p {
-    background: #fdf2f8;
-    border-color: #f9a8d4;
+  .next-step .step-name {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    margin-top: 3px;
+    line-height: 1.25;
   }
-  .next-step.is-p .step-val {
-    color: var(--accent);
+  .next-step.is-pr {
+    background: var(--pr-bg);
+    border-color: var(--pr-border);
+  }
+  .next-step.is-pr .step-val, .next-step.is-pr .step-name { color: var(--pr-text); }
+  .next-step.is-er {
+    background: var(--er-bg);
+    border-color: var(--er-border);
+  }
+  .next-step.is-er .step-val, .next-step.is-er .step-name { color: var(--er-text); }
+  .next-step.is-p {
+    background: var(--p-bg);
+    border-color: var(--p-border);
+  }
+  .next-step.is-p .step-val, .next-step.is-p .step-name { color: var(--p-text); }
+
+  .matched-rare-summary {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px dashed var(--border);
+    font-size: 0.82rem;
+    line-height: 1.6;
   }
   .empty-msg {
     text-align: center;
@@ -244,7 +289,7 @@
       </div>
       <button id="addBtn" class="btn-primary">追加</button>
     </div>
-    <div class="hint">番号を1文字入力すると候補が出ます。候補をタップ（またはクリック）するとそのまま履歴に追加されます。</div>
+    <div class="hint">番号を入力すると候補が出ます。プレミアム(PR)・アンコールレア(ER)・パラレル(P)はカード名付きで表示されます。</div>
 
     <div style="margin-top: 12px;">
       <div id="historyList" class="history">
@@ -266,6 +311,61 @@
 
 <script>
 const E2_ARRAYS = {"13":[["83"],["28"],["55"],["36"],["49"],["79"],["47"],["58"],["26"],["80"],["63"],["08"],["82"],["01","02","03"],["37"],["61"],["51"],["62"],["12"],["81"],["18"],["59"],["38"],["11"],["39"],["70"],["57"],["30"],["60","61","62","63","79"],["41"],["15"],["35"],["74"],["84"],["32"],["68"],["16"],["50"],["14"],["31"],["10"],["13"],["34"],["24"],["60"],["33"],["04","05","06","07"],["56"],["48"],["17"],["80"],["25"],["62"],["67"],["84"],["52"],["16"],["81"],["40"],["39"],["54"],["14"],["09"],["38"],["46"],["79"],["34"],["22"],["13"],["74","75","76","77","78"],["31"],["72"],["55"],["17"],["73"],["32"],["36"],["65"],["59"],["21"],["56"],["83"],["20"],["15"],["53"],["35"],["37"],["29"],["57"],["63"],["66"],["58"],["27"],["82"],["13","14","15","16","17"],["42P","43P","44P","45P"],["60"],["23"],["33"],["61"]],"14":[["62"],["75"],["32"],["72"],["35"],["27"],["57"],["85"],["56"],["80"],["54"],["59"],["79"],["69"],["63"],["07"],["60"],["58"],["76"],["38"],["15"],["67"],["55"],["81"],["23"],["39"],["84"],["06"],["31"],["45"],["37"],["83"],["10"],["55","56","57","58","59"],["68P"],["16"],["33"],["76","78"],["34"],["17"],["44","68"],["61"],["28"],["14"],["36"],["74"],["13"],["41"],["82"],["30","49","50","51"],["63"],["48"],["62"],["53"],["55"],["81"],["73"],["56"],["60"],["77"],["32"],["71"],["57"],["61"],["24"],["36"],["14"],["40"],["34"],["11"],["79"],["12"],["83"],["19","20","42"],["17","33"],["33"],["21"],["35"],["15"],["05"],["58"],["13"],["47"],["37"],["04"],["38"],["09"],["17","31","32","33","34","35"],["64"],["80"],["59"],["08"],["82"],["01"],["16"],["25"],["39"],["31"],["26"],["84"]],"15":[["79"],["21"],["36"],["84"],["45"],["33"],["14"],["52"],["83"],["65"],["80"],["56"],["08"],["34"],["38"],["19"],["62"],["27"],["32"],["09"],["80","81","82","83","84"],["43P"],["13"],["60"],["11"],["59"],["01"],["58"],["53"],["57"],["82"],["23"],["31"],["42"],["35"],["61"],["22"],["16"],["63"],["06"],["81"],["39"],["18"],["15"],["37"],["07"],["55"],["02"],["17"],["75","76","77","78"],["14"],["10"],["80"],["60"],["85"],["38"],["79"],["51"],["35"],["50"],["61"],["70","71","72"],["34"],["24"],["13"],["56"],["05"],["63"],["82"],["74"],["62"],["66"],["81"],["25","26","27","28","29"],["36"],["12"],["55"],["67"],["39"],["31"],["30"],["17"],["73"],["84"],["48"],["16"],["59"],["49"],["36","37","38","39","55"],["64"],["83"],["32"],["54"],["57"],["68"],["58"],["15"],["04"],["33"],["37"]],"16":[["57"],["63"],["07"],["62"],["13"],["02"],["61"],["04"],["16"],["37"],["73"],["39"],["74"],["33"],["42"],["59"],["82"],["08","09","10","11","12"],["84"],["38"],["85"],["31"],["52"],["56"],["83"],["05","49"],["15"],["67"],["81"],["49"],["58"],["17"],["71"],["36"],["75"],["79"],["35"],["64"],["14"],["80"],["30"],["60"],["55"],["25"],["34"],["21"],["32"],["66"],["81"],["56"],["24"],["63"],["36","37","38","39","55"],["64P","65P","85P"],["61"],["53"],["13"],["33"],["08"],["79"],["70"],["83"],["31"],["06"],["35"],["25","26","27","28","29"],["14"],["40","41"],["55"],["80"],["23"],["17"],["38"],["69"],["36"],["77"],["39"],["44"],["34"],["51"],["59"],["13","14","15","16","17"],["18"],["58"],["50"],["57"],["84"],["46"],["60"],["78"],["82"],["16"],["76"],["15"],["68"],["37"],["22"],["62"],["54"],["32"]],"17":[["81"],["11"],["84"],["19"],["34"],["57"],["04","05","06","07"],["80"],["72"],["13"],["28"],["35"],["61"],["76"],["58"],["41"],["79"],["31"],["12"],["15"],["03"],["83"],["39"],["10"],["37"],["33"],["66","67","68","69"],["63"],["17"],["08"],["62"],["16"],["04"],["55"],["38"],["27"],["82"],["40"],["60"],["24"],["80"],["59"],["25"],["32"],["43"],["14"],["56"],["77"],["36"],["57"],["21"],["60","61","62","63","79"],["65"],["33"],["73"],["17"],["02"],["55"],["16"],["23"],["82"],["59"],["29"],["60"],["01"],["62"],["35"],["78"],["31"],["32"],["26"],["58"],["84"],["70"],["79"],["09"],["81"],["20"],["36"],["30","49","50","51"],["38"],["22"],["31","32","33","34","35"],["44P"],["14"],["74","75"],["63"],["13"],["53"],["37"],["83"],["46"],["34"],["75"],["61"],["39"],["85"],["56"],["54"],["15"]],"18":[["60"],["78"],["79"],["70"],["15"],["84"],["50"],["36"],["65"],["32"],["80"],["74"],["39"],["38"],["46"],["58"],["51"],["33"],["61"],["05"],["80","81","82","83","84"],["66P","67P","68P","69P"],["57"],["10"],["37"],["34"],["43","45"],["62"],["16"],["75"],["14"],["83"],["48"],["55"],["76"],["13"],["52","53","54","73"],["59"],["64"],["63"],["11"],["82"],["81"],["49"],["56"],["71"],["31"],["12"],["17"],["35"],["26"],["16"],["41"],["33"],["32"],["07"],["55"],["58","62"],["52"],["60"],["15"],["19"],["82"],["29"],["14"],["57"],["21","22","23","24"],["13"],["17"],["08"],["61"],["79"],["47"],["59"],["30"],["58"],["77"],["63"],["31"],["45"],["56"],["06"],["36"],["84"],["72"],["81"],["09"],["35"],["39"],["04"],["80"],["56","57","58","59"],["18"],["83"],["28"],["37"],["03"],["34"],["27"],["38"]],"19":[["39"],["17"],["07"],["15","31"],["42"],["35"],["05"],["33"],["79"],["54"],["32"],["13","14","15","16","17"],["67P"],["57"],["59"],["10"],["83"],["20"],["56"],["62"],["06"],["38"],["41"],["81"],["16"],["29"],["14"],["82"],["03"],["63"],["51"],["36"],["61"],["27"],["55"],["18"],["13"],["80"],["26"],["34"],["37"],["52"],["15"],["84"],["70"],["58"],["77"],["60"],["25"],["38"],["01"],["33"],["81"],["09"],["55"],["32"],["74"],["36"],["69"],["13"],["49"],["61"],["37"],["50"],["80"],["85"],["17"],["84"],["53"],["82"],["15"],["76"],["59"],["42","43","44","45"],["16"],["78"],["31"],["47"],["58"],["75"],["39"],["80","81","82","83","84"],["64"],["14","63"],["28"],["56"],["62"],["66"],["63"],["73"],["79"],["11"],["60"],["72"],["57"],["08"],["83"],["35"],["30"],["34"]],"20":[["36"],["29"],["39"],["32"],["68"],["58"],["22"],["56"],["59"],["65"],["15"],["04"],["83"],["79"],["21"],["82"],["35"],["49"],["57"],["43"],["14"],["55"],["25"],["81"],["61"],["76"],["13"],["03"],["63"],["37"],["77"],["62"],["17"],["51"],["31"],["34"],["44"],["84"],["26"],["56","57","58","59"],["18"],["33"],["79"],["30"],["80"],["19"],["38"],["16"],["12"],["60"],["15"],["40"],["32"],["06"],["36"],["83"],["52","53","54","73"],["58"],["42"],["63"],["07"],["31"],["82"],["78"],["14"],["39"],["75"],["55"],["69"],["16"],["84"],["23"],["31","32","33","34"],["45P"],["60"],["24"],["38"],["56"],["02"],["61"],["52"],["62"],["11","12"],["33"],["66"],["35"],["28"],["57"],["81"],["85"],["80"],["05"],["34"],["59"],["50"],["37"],["71"],["13"],["27"],["17"]],"21":[["16"],["22"],["61"],["15"],["01"],["31"],["52","53","54","73"],["56"],["64"],["57"],["55"],["08"],["81"],["07"],["58"],["48"],["80"],["17"],["12"],["84"],["37"],["50"],["33"],["66"],["82"],["23"],["83"],["39"],["43"],["32"],["29"],["38"],["78"],["60","61","62","63","79"],["18P","40P","41P"],["35"],["34"],["11"],["36"],["59"],["51"],["13"],["69"],["79"],["62"],["30"],["14"],["65"],["63"],["09"],["60"],["44"],["33"],["82"],["10"],["16"],["81"],["46"],["36"],["25"],["83"],["39"],["40"],["17"],["75"],["58"],["21"],["13"],["42"],["14"],["60"],["04"],["15"],["06"],["36","37","38","39","55"],["85"],["61"],["79"],["24"],["34"],["63"],["05"],["84"],["76"],["59"],["62"],["19"],["37"],["55"],["49"],["31"],["35"],["25","26","27","28","29"],["57"],["02"],["38"],["56"],["77"],["32"],["80"]],"22":[["55"],["06"],["57"],["83"],["43"],["13"],["73"],["82"],["32"],["76"],["63"],["59"],["40"],["31"],["52"],["81"],["37"],["21","22","23","24"],["38"],["01"],["16"],["39"],["53"],["60"],["17"],["67"],["58"],["28"],["79"],["56"],["51"],["84"],["26"],["15"],["68"],["62"],["50"],["14"],["34"],["22"],["36"],["41"],["35"],["33"],["11"],["80"],["61"],["47"],["17"],["10"],["59"],["56"],["29"],["36","37","38","39","55"],["66P"],["82"],["30"],["31"],["15"],["48"],["58"],["74"],["60"],["64"],["37"],["09"],["39"],["38"],["20"],["84"],["33"],["54"],["81"],["35"],["04","05","06","07","08"],["16"],["78"],["36"],["45"],["57"],["63"],["25"],["80","81","82","83","84"],["65"],["61"],["79"],["27"],["34"],["14"],["44"],["62"],["49"],["80"],["55"],["75"],["83"],["71"],["32"],["77"],["13"]],"23":[["56"],["78"],["58"],["79"],["20"],["08"],["28"],["32"],["83"],["40"],["37"],["04"],["34"],["84"],["30","49","50","51"],["33"],["21"],["16"],["13"],["02"],["61"],["63"],["22","23"],["38"],["76"],["82"],["64"],["59"],["77"],["81"],["39"],["46"],["31"],["29"],["15"],["23"],["17"],["43"],["60"],["55"],["52"],["57"],["63"],["54"],["36"],["14"],["03"],["62"],["08","09","10","11"],["56"],["25"],["35"],["45"],["82"],["31"],["24"],["79"],["34"],["75"],["81"],["56","57","58","59"],["41"],["39"],["07"],["80"],["13"],["19"],["14"],["27"],["36"],["55"],["53"],["60"],["42"],["37"],["26"],["58"],["13","14","15","16","17"],["69P"],["59"],["05"],["57"],["47"],["32"],["83"],["74"],["38"],["62"],["12"],["17"],["44"],["61"],["16"],["73"],["84"],["35"],["18"],["15"],["06"],["33"]],"24":[["58"],["60"],["52"],["59"],["03"],["14"],["10"],["39"],["26"],["83"],["20"],["84"],["25"],["31"],["32"],["85"],["80"],["11"],["56"],["81"],["49"],["34"],["79"],["67"],["61"],["04"],["82"],["16"],["12"],["36"],["71"],["17"],["57"],["08"],["37"],["53"],["60","61","62","63","79"],["42P"],["15"],["35"],["09"],["38"],["68"],["33"],["13"],["51"],["55"],["54"],["63"],["41"],["62"],["22"],["84"],["46","47","48","66"],["61"],["81"],["29"],["31"],["14"],["65"],["32"],["30"],["60"],["58"],["07"],["34"],["39"],["78"],["13"],["70"],["37"],["33"],["05"],["63"],["16"],["73"],["38"],["72"],["80"],["36"],["24"],["62"],["83"],["45"],["59"],["50"],["56"],["31","32","33","34","35"],["18"],["15"],["57"],["21"],["79"],["28"],["55"],["69"],["82"],["17"],["23"],["35"]]};
+
+// プレミアム(PR) / アンコールレア(ER) のカード名一覧
+const CARD_INFO = {
+  "01": { rarity: "PR", name: "たまごっちスカイトップス" },
+  "02": { rarity: "PR", name: "たまごっちスカイスカート" },
+  "03": { rarity: "PR", name: "たまごっちスカイサンダル" },
+  "18": { rarity: "ER", name: "エンジェルアリス" },
+  "19": { rarity: "PR", name: "たまごっちウォーターワンピース" },
+  "20": { rarity: "PR", name: "たまごっちウォーターパンプス" },
+  "40": { rarity: "ER", name: "スノープリンセスコーデ" },
+  "41": { rarity: "ER", name: "ソウルマリオネットコーデ" },
+  "42": { rarity: "PR", name: "ローズボンボントップス" },
+  "43": { rarity: "PR", name: "ローズボンボンスカート" },
+  "44": { rarity: "PR", name: "ローズボンボンブーツ" },
+  "45": { rarity: "PR", name: "ローズボンボンヘアコサージュ" },
+  "46": { rarity: "PR", name: "たまごっちプラネッツワンショルダー" },
+  "47": { rarity: "PR", name: "たまごっちプラネッツスカート" },
+  "48": { rarity: "PR", name: "たまごっちプラネッツサンダル" },
+  "64": { rarity: "ER", name: "ローズガラスプリンセスコーデ" },
+  "65": { rarity: "ER", name: "羽衣プリンセスコーデ" },
+  "66": { rarity: "PR", name: "トロピカルバスケットワンショルダー" },
+  "67": { rarity: "PR", name: "トロピカルバスケットスカート" },
+  "68": { rarity: "PR", name: "トロピカルバスケットシューズ" },
+  "69": { rarity: "PR", name: "トロピカルバスケットカチューシャ" },
+  "70": { rarity: "PR", name: "たまごっちランドワンピース" },
+  "71": { rarity: "PR", name: "たまごっちランドブーツ" },
+  "72": { rarity: "PR", name: "たまごっちパラダイスカチューシャ" },
+  "85": { rarity: "ER", name: "クララキャロルコーデ" }
+};
+
+function getCardMeta(code) {
+  if (code.endsWith('P')) {
+    const base = code.slice(0, -1);
+    const baseInfo = CARD_INFO[base];
+    return {
+      rarity: 'P',
+      name: baseInfo ? `${baseInfo.name}（パラレル）` : 'パラレル'
+    };
+  }
+  return CARD_INFO[code] || null;
+}
+
+function getRarityClass(meta) {
+  if (!meta) return '';
+  if (meta.rarity === 'PR') return 'is-pr';
+  if (meta.rarity === 'ER') return 'is-er';
+  if (meta.rarity === 'P')  return 'is-p';
+  return '';
+}
+
+function getRarityBadgeHtml(meta) {
+  if (!meta) return '';
+  const cls = meta.rarity === 'PR' ? 'rarity-pr' : meta.rarity === 'ER' ? 'rarity-er' : 'rarity-p';
+  return `<span class="rarity-badge ${cls}">${meta.rarity}</span>`;
+}
 
 // 全データに存在する番号リストを作成（01〜85 + P）
 const ALL_CODES = Array.from(
@@ -296,13 +396,16 @@ function normalizeCode(raw) {
 }
 
 function getSuggestions(query) {
-  const q = query.trim().toUpperCase().replace(/[０-９]/g, c =>
+  const qRaw = query.trim();
+  const q = qRaw.toUpperCase().replace(/[０-９]/g, c =>
     String.fromCharCode(c.charCodeAt(0) - 0xFEE0)
   );
   if (!q) return [];
   return ALL_CODES.filter(code => {
     const numOnly = String(parseInt(code, 10));
-    return code.startsWith(q) || numOnly.startsWith(q) || code.includes(q);
+    const meta = getCardMeta(code);
+    const nameMatch = meta && meta.name && meta.name.includes(qRaw);
+    return code.startsWith(q) || numOnly.startsWith(q) || code.includes(q) || nameMatch;
   }).slice(0, 20);
 }
 
@@ -315,11 +418,15 @@ function renderSuggestions() {
     return;
   }
   suggestBox.innerHTML = '';
-  list.forEach((code, idx) => {
+  list.forEach((code) => {
+    const meta = getCardMeta(code);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'suggest-item' + (code.endsWith('P') ? ' is-p' : '');
-    btn.textContent = code;
+    btn.className = 'suggest-item ' + getRarityClass(meta);
+    btn.dataset.code = code;
+    btn.innerHTML = meta
+      ? `${getRarityBadgeHtml(meta)}${code} ${meta.name}`
+      : code;
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       addCode(code);
@@ -347,9 +454,13 @@ function render() {
   } else {
     historyList.innerHTML = '';
     history.forEach((code, i) => {
+      const meta = getCardMeta(code);
       const chip = document.createElement('span');
-      chip.className = 'chip' + (code.endsWith('P') ? ' is-p' : '');
-      chip.innerHTML = `${code}<button type="button" aria-label="削除">&times;</button>`;
+      chip.className = 'chip ' + getRarityClass(meta);
+      const label = meta
+        ? `${getRarityBadgeHtml(meta)}${code} ${meta.name}`
+        : code;
+      chip.innerHTML = `${label}<button type="button" aria-label="削除">&times;</button>`;
       chip.querySelector('button').addEventListener('click', () => {
         history.splice(i, 1);
         render();
@@ -403,14 +514,37 @@ function render() {
     nextList.className = 'next-list';
 
     const showCount = 10;
+    const rareHits = [];
+
     for (let offset = 0; offset < showCount; offset++) {
       const idx = m.nextPos + offset;
       if (idx >= arr.length) break;
       const cell = arr[idx];
-      const hasP = cell.some(c => c.endsWith('P'));
+
+      // セル内のレアリティ判定（P > ER > PR）
+      const metas = cell.map(c => ({ code: c, meta: getCardMeta(c) }));
+      const primaryMeta = metas.find(x => x.meta && x.meta.rarity === 'P')?.meta
+        || metas.find(x => x.meta && x.meta.rarity === 'ER')?.meta
+        || metas.find(x => x.meta && x.meta.rarity === 'PR')?.meta
+        || null;
+
       const box = document.createElement('div');
-      box.className = 'next-step' + (hasP ? ' is-p' : '');
-      box.innerHTML = `<span class="step-label">+${offset + 1} (${idx + 1})</span><span class="step-val">${cell.join(' / ')}</span>`;
+      box.className = 'next-step ' + getRarityClass(primaryMeta);
+
+      const namesHtml = metas
+        .filter(x => x.meta)
+        .map(x => {
+          const line = `${getRarityBadgeHtml(x.meta)}${x.meta.name}`;
+          rareHits.push(`+${offset + 1}（${idx + 1}番目）: ${x.code} ${line}`);
+          return `<span class="step-name">${line}</span>`;
+        })
+        .join('');
+
+      box.innerHTML = `
+        <span class="step-label">+${offset + 1} (${idx + 1})</span>
+        <span class="step-val">${cell.join(' / ')}</span>
+        ${namesHtml}
+      `;
       nextList.appendChild(box);
     }
 
@@ -419,6 +553,15 @@ function render() {
     }
 
     card.appendChild(nextList);
+
+    // この先の PR / ER / P まとめ表示
+    if (rareHits.length > 0) {
+      const summary = document.createElement('div');
+      summary.className = 'matched-rare-summary';
+      summary.innerHTML = `<strong>この先のレア候補：</strong><br>${rareHits.join('<br>')}`;
+      card.appendChild(summary);
+    }
+
     resultsEl.appendChild(card);
   });
 }
@@ -438,7 +581,7 @@ cardInput.addEventListener('keydown', (e) => {
   } else if (e.key === 'Enter') {
     e.preventDefault();
     if (activeSuggestIdx >= 0 && items[activeSuggestIdx]) {
-      addCode(items[activeSuggestIdx].textContent);
+      addCode(items[activeSuggestIdx].dataset.code);
     } else if (cardInput.value.trim()) {
       addCode(cardInput.value);
     }
